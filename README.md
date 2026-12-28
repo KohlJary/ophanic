@@ -4,6 +4,40 @@
 
 **A layout specification language that LLMs can actually see.**
 
+Your model can't see the UI it's building. It reads a sea of `<div>`s and guesses. Ophanic gives it the layout as text it can read at a glance, boxes drawn in Unicode, and it builds from what it saw:
+
+```
+$ ophanic draw outline.txt
+```
+
+```
+@desktop 60                 @desktop
+App row                     ┌──────────────────────────────────────────────────────────┐
+  Sidebar 1 | channels      │ ◆App                                                     │
+  Chat 3                    │ ┌────────────┐ ┌───────────────────────────────────────┐ │
+    MessageList             │ │ ◆Sidebar   │ │ ◆Chat                                 │ │
+    Composer                │ │ channels   │ │ ┌───────────────────────────────────┐ │ │
+                            │ │            │ │ │ ◆MessageList                      │ │ │
+                            │ │            │ │ └───────────────────────────────────┘ │ │
+                            │ │            │ │ ┌───────────────────────────────────┐ │ │
+                            │ │            │ │ │ ◆Composer                         │ │ │
+                            │ │            │ │ └───────────────────────────────────┘ │ │
+                            │ └────────────┘ └───────────────────────────────────────┘ │
+                            └──────────────────────────────────────────────────────────┘
+```
+
+The model writes the tree, and Ophanic draws the boxes exact to the character and checks that they parse, so nobody counts columns. The drawing is the plan you agree on before a line of code exists, and the spec the model builds from after. A human sees "the sidebar's on the wrong side" at a glance. Nobody reads a 400-word layout plan.
+
+**It's a Claude Code plugin that gets used without being asked.** Most plugins sit there until you invoke them. Ophanic's hooks put "draw the structure first" in front of the model every session. Measured on Haiku: without the hook it drew on **0 of 50** structure tasks, and with it on **31–61%**. That covers UIs, and also plans, org charts, codebases and triage: anything where you have to keep track of how things relate hierarchically or spatially.
+
+```
+claude plugin marketplace add KohlJary/ophanic
+claude plugin install ophanic@ophanic
+pipx install ophanic        # the CLI: draw, parse, generate React
+```
+
+Also in 1.1: **design tokens** (`pad:$space-3 tone:$surface` in a box, values defined once in `@tokens`, output as CSS variables or Tailwind) and **shared-wall grids** (`├┬┼` layouts parse cell by cell).
+
 ---
 
 > *"I see nobody on the road," said Alice.*
@@ -12,14 +46,6 @@
 > — Lewis Carroll, *Through the Looking-Glass*
 
 **[Read the theory →](doc/)** Why spatial text encoding might matter beyond layout.
-
-## Drawing without counting: `ophanic draw`
-
-Write the tree, get the boxes. Indentation is containment, `row` puts children side by side, a number is a share of the width, `| text` is a line inside a box, `@narrow 40` is a breakpoint and its width. See `ophanic/draw.py` for the format.
-
-```
-ophanic draw outline.txt -o layouts/view.oph
-```
 
 ## The Problem
 
