@@ -33,8 +33,8 @@ that already parse. Edit the outline, not the boxes.
 1. **Pick what space means.** Decide before drawing, and say it in one line at the top:
    containment = belongs to, left-to-right = order or flow, width = size or weight,
    stacked = alternatives or siblings. One meaning per axis, kept for the whole drawing.
-2. **Draw it** in Ophanic syntax: separate boxes with their own corners, one space apart, no
-   shared walls. `◆Name` for a thing with an identity, plain text for detail. Width is a claim:
+2. **Draw it** in Ophanic syntax (or write the outline and let `ophanic draw` do it): separate
+   boxes or shared-wall grids, both parse. `◆Name` for a thing with an identity, plain text for detail. Width is a claim:
    a box twice as wide says twice as big, so draw it that way or keep widths equal on purpose.
 3. **Check it parses:** `ophanic parse <file> > /dev/null`. A broken box is a broken claim.
 4. **Read it back before you act on it.** The drawing is where you notice the orphan sitting
