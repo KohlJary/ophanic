@@ -178,7 +178,7 @@ def test_plugin_alone_with_vendored_copy_works(app, tmp_path):
     env = clean_env(tmp_path)
     r = run_hook(plugin, "prompt", {"prompt": "fix the sidebar layout", "cwd": str(app), "session_id": "s"}, env, app)
     ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
-    assert "Heads up" in ctx and "◆Button (src/components/Button.tsx)" in ctx
+    assert "Heads up" in ctx and "\n◆Button props: " in ctx
     assert not (app / "layouts").exists()
     f = app / "src" / "components" / "MessageCard.tsx"
     f.write_text((Path(__file__).parent / "test_library_auto.py").read_text().split('BUBBLE = """')[1].split('"""')[0])

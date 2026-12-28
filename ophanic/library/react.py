@@ -62,6 +62,7 @@ class TypeDecl:
     kind: str              # "interface" | "alias"
     span: tuple[int, int]  # inside the braces, or the alias's right side
     extends: list[tuple[int, int]] = field(default_factory=list)
+    start: int = 0         # where the declaration starts (for its doc comment)
 
 
 class Source:
@@ -87,12 +88,14 @@ class Source:
                 if mt.group(3):
                     a = mt.start(3)
                     ext = split_top(self.m, a, a + len(mt.group(3)))
-                self._types.setdefault(mt.group(1), TypeDecl(mt.group(1), "interface", (o + 1, match(self.m, o)), ext))
+                self._types.setdefault(mt.group(1), TypeDecl(mt.group(1), "interface", (o + 1, match(self.m, o)), ext,
+                                                                 mt.start()))
             for mt in _TYPE.finditer(self.m):
                 if dm[mt.start()] != 0:
                     continue
                 a = mt.end()
-                self._types.setdefault(mt.group(1), TypeDecl(mt.group(1), "alias", (a, _type_end(self.m, a))))
+                self._types.setdefault(mt.group(1), TypeDecl(mt.group(1), "alias", (a, _type_end(self.m, a)),
+                                                                 start=mt.start()))
         return self._types
 
     @property
@@ -535,7 +538,91 @@ def _tags(m: str, span: tuple[int, int] | None, self_name: str) -> tuple[list[st
     return comps, elems
 
 
-def derive_purpose(name: str, uses: list[str], elements: list[str]) -> str:
+# What a generic name is for, when nothing says so in a comment. Matched on the
+# name's last words (lowercase); first match wins, so longer patterns go first.
+_SHAPES: list[tuple[tuple[str, ...], str]] = [
+    (("list", "detail", "view"), "a list on the left, the selected item's detail on the right"),
+    (("list", "detail"), "a list on the left, the selected item's detail on the right"),
+    (("master", "detail"), "a list on the left, the selected item's detail on the right"),
+    (("split", "view"), "two panes side by side"),
+    (("scroll", "list", "view"), "a scrolling list of items"),
+    (("scroll", "list"), "a scrolling list of items"),
+    (("virtual", "list"), "a long scrolling list that only renders what's visible"),
+    (("tabbed", "view"), "a tab bar and the selected tab's content"),
+    (("tab", "view"), "a tab bar and the selected tab's content"),
+    (("tabs",), "a tab bar and the selected tab's content"),
+    (("side", "panel"), "panel chrome for the side column"),
+    (("side", "bar"), "a sidebar"),
+    (("sidebar",), "a sidebar"),
+    (("bottom", "sheet"), "a sheet that slides up from the bottom"),
+    (("sheet",), "a sheet over the page"),
+    (("drawer",), "a drawer that slides in from the edge"),
+    (("confirm", "dialog"), "asks the user to confirm or cancel"),
+    (("confirm", "modal"), "asks the user to confirm or cancel"),
+    (("modal",), "a modal dialog over the page"),
+    (("dialog",), "a dialog over the page"),
+    (("popover",), "a popover anchored to an element"),
+    (("tooltip",), "a tooltip"),
+    (("dropdown",), "a dropdown menu"),
+    (("context", "menu"), "a right-click menu"),
+    (("menu",), "a menu of actions"),
+    (("toolbar",), "a row of actions"),
+    (("empty", "state"), "the message shown when there's nothing to show"),
+    (("spinner",), "a loading indicator"),
+    (("skeleton",), "a placeholder while content loads"),
+    (("layout",), "page layout around your content"),
+    (("picker",), "pick {what} from a list"),
+    (("selector",), "pick {what}"),
+    (("badge",), "a small badge{for}"),
+    (("avatar",), "a user's picture{for}"),
+    (("card",), "a card{for}"),
+    (("panel",), "a panel{for}"),
+    (("list",), "a list{of}"),
+]
+# prop names that say what a component offers, in a stable order
+_FEATURES: list[tuple[tuple[str, ...], str]] = [
+    (("title", "heading", "header"), "title"),
+    (("onClose", "onDismiss"), "close button"),
+    (("searchPlaceholder", "getSearchText", "onSearch", "query", "filterText"), "search box"),
+    (("onCreate", "onAdd", "onNew"), "create button"),
+    (("onBack",), "back button"),
+    (("loading", "isLoading"), "loading state"),
+    (("emptyMessage", "emptyListMessage", "emptyText", "emptyState", "renderEmpty"), "empty state"),
+    (("onLoadMore", "hasMore", "loadMore"), "load more"),
+    (("children",), "your content inside"),
+]
+
+
+def _shape(words: list[str]) -> str | None:
+    low = [w.lower() for w in words]
+    for pat, phrase in _SHAPES:
+        n = len(pat)
+        if len(low) >= n and tuple(low[-n:]) == pat:
+            rest = " ".join(low[:-n])
+            if "{what}" in phrase:
+                art = "an" if rest[:1] in "aeiou" else "a"
+                return phrase.replace("{what}", f"{art} {rest}" if rest else "an item")
+            if "{for}" in phrase or "{of}" in phrase:
+                if rest:
+                    return None  # "a panel for events" only says the name again
+                return phrase.replace("{for}", "").replace("{of}", "")
+            return phrase
+    return None
+
+
+def derive_purpose(name: str, uses: list[str], elements: list[str], props: list[Prop] | None = None) -> str:
+    """A deterministic purpose: what a generic name is for (ListDetailView: a list
+    on the left, the selected item's detail on the right), with what the props
+    offer; else the name, the components it renders and its notable elements."""
+    names = {p.name for p in props or []}
+    feats = [word for keys, word in _FEATURES if names & set(keys)]
+    words = split_name(name) or [name]
+    shape = _shape(words)
+    if shape:
+        text = f"{humanize(name)}: {shape}"
+        if feats:
+            text += "; has " + ", ".join(feats)
+        return text
     text = humanize(name)
     if uses:
         text += ": " + ", ".join(uses[:4]) + (f" +{len(uses) - 4}" if len(uses) > 4 else "")
@@ -547,6 +634,17 @@ def derive_purpose(name: str, uses: list[str], elements: list[str]) -> str:
     if notable:
         text += (" with " if not uses else "; ") + ", ".join(notable[:4])
     return text
+
+
+def _props_doc(reader: "_PropsReader", src: Source, props_type: str) -> str | None:
+    """The doc comment on the props interface or type (`FooProps`), if it has one."""
+    m = re.match(rf"({IDENT})(?:<.*>)?$", props_type.strip())
+    if not m or m.group(1) in BUILTIN_TYPES:
+        return None
+    decl_src, decl = reader.lookup(src, m.group(1))
+    if decl is None or decl_src is None:
+        return None
+    return _leading_comment(decl_src, decl.start)
 
 
 # ---- props -----------------------------------------------------------------
@@ -825,15 +923,19 @@ def scan_file(project: Project, path: Path, rel: str, text: str | None = None) -
         if purpose is None and target is not fn:
             purpose = _leading_comment(src, target.start)
         source = "comment"
+        if purpose is None and props_type:
+            purpose = _props_doc(reader, src, props_type)
+            source = "props-doc"
         if purpose is None and public == default_name:
             if not file_comment_read:
                 file_comment = _file_comment(src)
                 file_comment_read = True
             purpose = file_comment
+            source = "file"
         if purpose:
             purpose = first_sentence(purpose)
         else:
-            purpose = derive_purpose(public, uses, elements)
+            purpose = derive_purpose(public, uses, elements, props)
             source = "derived"
         comp = Component(
             name=public, path=rel, export=fn.exported or "named", props=props, props_type=props_type,

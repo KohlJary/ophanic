@@ -33,7 +33,7 @@ class Component:
     props_type: str | None = None
     extends: list[str] = field(default_factory=list)
     purpose: str = ""
-    purpose_source: str = "derived"  # "comment" | "derived"
+    purpose_source: str = "derived"  # "comment" | "props-doc" | "file" | "derived"
     uses: list[str] = field(default_factory=list)
     elements: list[str] = field(default_factory=list)
     kind: str = "function"
@@ -56,6 +56,35 @@ class Component:
         if limit and len(names) > limit:
             names = names[:limit] + [f"+{len(names) - limit} more"]
         return ", ".join(names)
+
+    def props_required_first(self, limit: int | None = None, types: bool = False, type_limit: int = 40) -> str:
+        """Required props first, then optional ones; with types when asked (for warnings,
+        where passing the right props is the point)."""
+        ordered = [p for p in self.props if not p.optional] + [p for p in self.props if p.optional]
+        def one(p: Prop) -> str:
+            s = p.name + ("?" if p.optional else "")
+            if types and p.type:
+                t = p.type if len(p.type) <= type_limit else p.type[:type_limit - 1] + "…"
+                s += f": {t}"
+            return s
+        names = [one(p) for p in ordered] + ["..." + e.split("<")[0].split(".")[-1] for e in self.extends]
+        if limit and len(names) > limit:
+            names = names[:limit] + [f"+{len(names) - limit} more"]
+        return ", ".join(names)
+
+    def import_hint(self) -> str:
+        """How to import it: `import { X }` (named) or `import X` (default), from its file."""
+        if self.export == "default":
+            return f"`import {self.name}` from {self.path} (a default export, not named)"
+        return f"`import {{ {self.name} }}` from {self.path} (a named export, not default)"
+
+    def usage_note(self) -> str:
+        """One clause for a warning: the import and the props to pass."""
+        note = self.import_hint()
+        props = self.props_required_first(limit=8, types=True)
+        if props:
+            note += f"; props: {props}"
+        return note
 
     def index_line(self) -> str:
         where = self.path + (", default" if self.export == "default" else "")

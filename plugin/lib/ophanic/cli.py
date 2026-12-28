@@ -730,7 +730,8 @@ def _handle_hook(args) -> int:
     try:
         from .library import auto
         if args.event == "prompt":
-            out = auto.prompt_context(Path(data.get("cwd") or Path.cwd()), data.get("session_id", ""))
+            out = auto.prompt_context(Path(data.get("cwd") or Path.cwd()), data.get("session_id", ""),
+                                     prompt=data.get("prompt") or "")
         else:
             ti = data.get("tool_input") or {}
             fp = ti.get("file_path")
