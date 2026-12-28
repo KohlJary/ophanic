@@ -1,7 +1,7 @@
 ---
 name: draw-first
 description: "Draw a UI as an Ophanic layout before building or changing it, and keep the drawings as the project's map of its interface. Use before any new view, panel, page, plugin UI or responsive change; when reviewing a layout with the user; and when asked what an interface looks like or how its parts fit. Pairs with frontend-design: Ophanic settles structure, frontend-design settles look and feel."
-allowed-tools: Bash(ophanic:*), Read, Write, Edit, Glob
+allowed-tools: Bash(ophanic:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/bin/ophanic:*), Read, Write, Edit, Glob
 ---
 
 # Draw first
@@ -12,6 +12,12 @@ agree on it with the user, build from it, and keep it.
 
 ## The loop
 
+0. **Reuse first.** Read the project's component library before drawing: `layouts/library.md`,
+   or the list the prompt hook already put in front of you. (No library? `/ophanic:library` makes
+   one in a second.) Draw with the names of components that already exist (`◆MessageItem`, not a
+   new `◆MessageCard`), then run `ophanic check layouts/<file>.oph`: it lists every ◆Name that
+   isn't in the library, with the near matches. Build a new component only when none fits, and
+   say why.
 1. **Find the map.** Look for the project's `layouts/` directory (one `.oph` file per view,
    panel or plugin, committed with the code). If the thing you're changing has a drawing, read
    it first. If the project has no `layouts/`, create it.
@@ -27,6 +33,13 @@ agree on it with the user, build from it, and keep it.
    the width. Then, for look and feel, use the `frontend-design` skill if it's installed.
 6. **Keep it true.** When the built UI differs from the drawing (it will), update the drawing
    in the same commit. A stale drawing is worse than none.
+
+## Running the tools
+
+Every `ophanic <cmd>` here runs as `python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" <cmd>`: the
+plugin's own front door, which uses `ophanic` from PATH when it's new enough and the plugin's
+bundled copy otherwise, so nothing needs installing. Most have a slash command too:
+`/ophanic:library`, `/ophanic:check`, `/ophanic:draw`, `/ophanic:dupes`, `/ophanic:generate`.
 
 ## Don't hand-draw the boxes: `ophanic draw`
 
@@ -83,10 +96,14 @@ boxes. Hand-draw only when you need a shape the outline can't say.
 
 ## The CLI
 
+- `ophanic library [src]`: index the components the codebase already has (`layouts/library.md`).
+  The plugin also does this on its own, into a cache, whenever a prompt is about UI.
+- `ophanic check <file.oph>`: every ◆Name that isn't in the library, with near matches.
+- `ophanic dupes`: components that look built more than once, with a suggested keeper.
 - `ophanic draw [outline]`: an indented outline in, exact boxes out, already parse-checked.
 - `ophanic parse <file.oph> [--pretty]`: the drawing as JSON (the check in step 3).
-- `ophanic generate <file.oph>`: a React skeleton from a drawing. A starting point, not the
-  final code.
+- `ophanic generate <file.oph>`: a React skeleton from a drawing; library components are
+  imported from their files, not scaffolded. A starting point, not the final code.
 - `ophanic tokens <file.oph>`: design tokens to CSS or a Tailwind config.
 - `ophanic figma`: import a Figma file as a drawing.
 - `ophanic reverse <component.tsx>`: a drawing *from* existing code. **It isn't reliable on

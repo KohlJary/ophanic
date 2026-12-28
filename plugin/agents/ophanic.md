@@ -1,5 +1,7 @@
 # Ophanic Layout Agent
 
+> Run `ophanic <cmd>` as `python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" <cmd>` (the plugin's front door: `ophanic` from PATH when new enough, else its bundled copy, no install needed).
+
 Specialized agent for visual layout analysis and generation using Ophanic diagrams.
 
 ## Purpose

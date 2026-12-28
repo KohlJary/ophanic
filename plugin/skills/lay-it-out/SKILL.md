@@ -1,8 +1,10 @@
 ---
 name: lay-it-out
 description: "Any time you have to keep track of how things relate hierarchically or spatially, use this. Organize anything that has structure as a spatial text drawing, not prose or a flat list: plans and epics, a codebase's parts, a system's state, who relates to whom, a schedule, a triage. Use when you're holding more than a handful of related things and their arrangement matters (containment, adjacency, size, order), when a list has gone flat and stopped meaning anything, or when the user asks to map, sort, organize or see the shape of something. For UI layouts use draw-first instead."
-allowed-tools: Bash(ophanic:*), Read, Write, Edit, Glob
+allowed-tools: Bash(ophanic:*), Bash(python3 ${CLAUDE_PLUGIN_ROOT}/bin/ophanic:*), Read, Write, Edit, Glob
 ---
+> Run `ophanic <cmd>` as `python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" <cmd>` (the plugin's front door: `ophanic` from PATH when new enough, else its bundled copy, no install needed).
+
 
 # Lay it out
 

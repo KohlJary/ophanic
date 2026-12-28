@@ -1,6 +1,6 @@
 ---
 description: Generate visual layout diagram from a React component
-allowed-tools: Bash(ophanic:*), Read, Write
+allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/bin/ophanic:*), Read, Write
 ---
 
 Generate a visual layout diagram from a React component using Ophanic.
@@ -30,14 +30,14 @@ When the user invokes this command:
    - `--width N`: Diagram width in characters (default: 80)
    - `-o output.oph`: Optional output file path
 
-2. **Generate the diagram** using the ophanic CLI:
+2. **Generate the diagram** (the same code as `ophanic reverse`):
    ```bash
-   ophanic reverse <component-path> --width <width>
+   python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" reverse <component-path> --width <width>
    ```
 
 3. **If output file specified**, save the diagram:
    ```bash
-   ophanic reverse <component-path> -o <output-file> --width <width>
+   python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" reverse <component-path> -o <output-file> --width <width>
    ```
 
 4. **Display the diagram** to the user and explain:
@@ -61,6 +61,6 @@ Use `--tailwind` flag to force Tailwind parsing if auto-detection fails.
 
 ## Notes
 
-- The ophanic package must be installed/available (`pip install -e /path/to/ophanic`)
+- No install needed: the plugin runs `ophanic` from PATH if it's new enough, else its own copy. If it prints "Ophanic's tools need Python", tell the user that line.
 - Works with both Tailwind CSS and CSS Modules projects
 - Complex conditional rendering shows the main return (last return statement)
