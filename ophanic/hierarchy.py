@@ -52,6 +52,30 @@ def _first_text_line(
     return None
 
 
+# `◆Name ▸` (or `◆Name >`): the name has a drawing of its own
+_ZOOM_RE = re.compile(r"◆([A-Za-z0-9_]+)[ \t]*([▸>])?")
+
+
+def own_text(lines: list[str], node_type: NodeType, name: str | None) -> tuple[bool, list[str]]:
+    """Split a box's own text lines into (zoom marker, text after the label).
+
+    lines are the box's own lines with box chars and style pairs already out.
+    The label is the ◆Name (and what follows it on its line is text) or, for
+    a plain label, the first line.
+    """
+    lines = [ln for ln in lines if ln]
+    if not lines or name is None:
+        return False, lines
+    if node_type == NodeType.COMPONENT_REF:
+        for i, ln in enumerate(lines):
+            m = _ZOOM_RE.search(ln)
+            if m and m.group(1) == name:
+                rest = (ln[: m.start()] + " " + ln[m.end():]).strip()
+                return bool(m.group(2)), lines[:i] + ([rest] if rest else []) + lines[i + 1:]
+        return False, lines
+    return False, lines[1:]
+
+
 def has_vertical_overlap(a: BoundingBox, b: BoundingBox) -> bool:
     """Check if two boxes share vertical space (overlap in rows)."""
     return not (a.bottom <= b.top or b.bottom <= a.top)
@@ -206,6 +230,7 @@ def build_hierarchy(boxes: list[DetectedBox]) -> LayoutNode | None:
         raw_style: list[tuple[str, str]] = []
         style_row: int | None = None
         content = box.content
+        own_lines = [_strip_box_chars(ln) for ln in box.content_lines]
         idx = _first_text_line(box.content_lines)
         if idx is not None:
             text, raw_style = split_style(_strip_box_chars(box.content_lines[idx]))
@@ -213,10 +238,12 @@ def build_hierarchy(boxes: list[DetectedBox]) -> LayoutNode | None:
                 style_row = box.bounds.top + 1 + idx
                 lines = list(box.content_lines)
                 lines[idx] = text
+                own_lines[idx] = text
                 content = "\n".join(lines).strip()
 
         # Classify content
         node_type, name = classify_content(content)
+        zoom, extra = own_text(own_lines, node_type, name)
 
         # Create node
         node = LayoutNode(
@@ -226,6 +253,8 @@ def build_hierarchy(boxes: list[DetectedBox]) -> LayoutNode | None:
             source_bounds=box.bounds,
             raw_style=raw_style,
             style_row=style_row,
+            zoom=zoom,
+            text=extra,
         )
         box_to_node[id(box)] = node
         node_to_box[id(node)] = box
@@ -241,7 +270,7 @@ def build_hierarchy(boxes: list[DetectedBox]) -> LayoutNode | None:
                 # Multiple top-level boxes - create implicit root container
                 if root.type != NodeType.CONTAINER or root.source_bounds is not None:
                     # Wrap existing root
-                    new_root = LayoutNode(type=NodeType.CONTAINER)
+                    new_root = LayoutNode(type=NodeType.CONTAINER, implicit=True)
                     new_root.children.append(root)
                     root = new_root
                 root.children.append(node)
@@ -268,6 +297,9 @@ def _container_own_text(node: LayoutNode, box: DetectedBox) -> None:
     """
     node.name = None
     node.component = False
+    node.zoom = False
+    node.text = []
+    node.text_after = []
     node.raw_style = []
     node.style_row = None
     child_rows: set[int] = set()
@@ -287,6 +319,19 @@ def _container_own_text(node: LayoutNode, box: DetectedBox) -> None:
     if text:
         kind, node.name = classify_content(text)
         node.component = kind == NodeType.COMPONENT_REF
+    last_child = max(child_rows, default=-1)
+    lines = [
+        text if i == idx else _strip_box_chars(ln)
+        for i, ln in enumerate(box.content_lines)
+        if idx <= i < last_child and i not in child_rows
+    ]
+    node.text_after = [
+        _strip_box_chars(ln)
+        for i, ln in enumerate(box.content_lines)
+        if i > max(last_child, idx) and _strip_box_chars(ln)
+    ]
+    if text:
+        node.zoom, node.text = own_text(lines, kind, node.name)
 
 
 def _finalize_node(
@@ -351,6 +396,7 @@ def _wrap(band: list[LayoutNode]) -> LayoutNode:
     bounds = [c.source_bounds for c in band]
     return LayoutNode(
         type=NodeType.CONTAINER,
+        implicit=True,
         direction=direction,
         children=children,
         source_bounds=BoundingBox(
