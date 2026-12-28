@@ -582,10 +582,12 @@ def _handle_tokens(args: argparse.Namespace) -> int:
 
 
 def _handle_draw(args) -> int:
-    from .draw import DrawError, draw
+    from .draw import WARNINGS, DrawError, draw
     try:
         src = args.file.read_text() if args.file else sys.stdin.read()
         out = draw(src, check=not args.no_check)
+        for w in WARNINGS:
+            print(f"draw: note: {w}", file=sys.stderr)
     except FileNotFoundError:
         print(f"File not found: {args.file}", file=sys.stderr)
         return 1
