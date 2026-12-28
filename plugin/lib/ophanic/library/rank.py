@@ -65,6 +65,19 @@ def tokens(text: str) -> list[str]:
     return out
 
 
+_FENCE = re.compile(r"```.*?(?:```|$)", re.S)
+CODE_W = 0.25  # a word that only shows up in pasted code says less about what's wanted
+
+
+def prompt_words(prompt: str) -> dict[str, float]:
+    """Each word of the prompt with a weight: 1 if it's in the prose, CODE_W if
+    it only appears inside fenced code (pasted files are context, not the ask)."""
+    words = {w: CODE_W for block in _FENCE.findall(prompt) for w in tokens(block)}
+    for w in tokens(_FENCE.sub(" ", prompt)):
+        words[w] = 1.0
+    return words
+
+
 def _name_words(c: Component) -> list[str]:
     from .react import split_name
     return [w.lower() for w in split_name(c.name)]
@@ -106,24 +119,28 @@ class Ranker:
         self.idf = {w: math.log(1 + n / d) for w, d in df.items()}
 
     def scores(self, prompt: str) -> list[float]:
-        words = set(tokens(prompt))
-        joined = re.sub(r"[^a-z0-9]", "", prompt.lower())
+        words = prompt_words(prompt)
+        prose = re.sub(r"[^a-z0-9]", "", _FENCE.sub(" ", prompt).lower())
+        code = re.sub(r"[^a-z0-9]", "", " ".join(_FENCE.findall(prompt)).lower())
         out = []
         for i, c in enumerate(self.components):
             name, purpose, props = self.fields[i]
             s = 0.0
-            for w in words:
+            for w, ww in words.items():
                 idf = self.idf.get(w)
                 if idf is None:
                     continue
                 if w in name:
-                    s += NAME_W * idf
+                    s += NAME_W * idf * ww
                 elif w in purpose:
-                    s += PURPOSE_W * idf
+                    s += PURPOSE_W * idf * ww
                 elif w in props:
-                    s += PROPS_W * idf
-            if len(c.name) > 3 and c.name.lower() in joined:
-                s += NAMED_BONUS  # named outright, or its words run together
+                    s += PROPS_W * idf * ww
+            if len(c.name) > 3:
+                if c.name.lower() in prose:
+                    s += NAMED_BONUS  # named outright, or its words run together
+                elif c.name.lower() in code:
+                    s += NAMED_BONUS * CODE_W
             out.append(s)
         return out
 

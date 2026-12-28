@@ -175,3 +175,13 @@ def test_derived_purpose_shapes():
     assert derive_purpose("EventsPanel", ["EventsMonthView"], ["button"]) == "Events panel: EventsMonthView; button"
     # deterministic
     assert derive_purpose("SidePanel", [], [], [Prop("title")]) == derive_purpose("SidePanel", [], [], [Prop("title")])
+
+
+def test_pasted_code_counts_less_than_the_ask():
+    from ophanic.library.rank import CODE_W, prompt_words
+    w = prompt_words("Build an upcoming events panel.\n\n```tsx\nimport { MemberList } from './MemberList';\n```\n")
+    assert w["event"] == 1.0 and w["member"] == CODE_W
+    lib = [comp("MemberList", imported=9, purpose="Members of a server."),
+           comp("EventCard", imported=0, purpose="An event's card.")]
+    rows = rank(lib, "Show the card for an event here.\n```tsx\n<MemberList members={m} /> <MemberList />\n```")
+    assert rows[0][0].name == "EventCard"
