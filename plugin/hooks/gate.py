@@ -48,7 +48,7 @@ _ASK = re.compile(
     r"could you (?:explain|describe|summari[sz]e|tell|check|look|show|list|find|walk))\b", re.I)
 _HANDS_OFF = re.compile(
     r"\b(don't|do not|without) (?:change|changing|edit|editing|touch|touching|modify|modifying|write|writing)\b|"
-    r"\bjust (?:explain|tell me|answer|look|read|show me)\b|\bno code\b|\bread-only\b|\bresolve nothing\b", re.I)
+    r"\bjust (?:explain|tell me|answer|look|read|show me)\b|\bno code\b|\b(?:stay|keep (?:it|this)|be|work|treat (?:it|this) as|in) read-only\b|\bread-only (?:mode|session|pass|review)\b|\bresolve nothing\b", re.I)
 
 
 def _sentences(prompt: str) -> list[str]:

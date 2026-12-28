@@ -777,6 +777,27 @@
    "ui": false,
    "draw": false,
    "prompt": "brb"
+  },
+  {
+   "split": "bug319",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "When a channel is archived it should go read-only: hide the composer and show a banner saying who archived it and when."
+  },
+  {
+   "split": "bug319",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Stay read-only and walk me through how archiving works today."
+  },
+  {
+   "split": "bug319",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "This is a read-only review: tell me what's wrong with the archive flow."
   }
  ]
 }
