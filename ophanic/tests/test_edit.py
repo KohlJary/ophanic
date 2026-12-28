@@ -101,3 +101,11 @@ def test_size_reaches_the_unnamed_column_a_box_is_stacked_in():
     assert "Queue 50" in out
     # stacked in a named box: that box keeps its share, and the note says so
     assert "Chat 50" in edit(src, ["size Log 3"])
+
+
+def test_a_box_answers_to_its_outline_line():
+    src = "@desktop 100\nTop\nCards row\n  A\n  B\n"
+    assert body(edit(src, ["move Cards row above Top"]))[0].startswith("Cards")
+    assert "C" in edit(src, ["add C into Cards row"])
+    with pytest.raises(Exception, match="no box called"):
+        edit(src, ["remove Tables row"])

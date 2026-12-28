@@ -53,6 +53,8 @@ def _walk(kids: list[Node], parent: Node | None):
 def _find(bp: Breakpoint, name: str):
     """(node, its siblings, its parent) or None; two boxes of one name is an error, not a guess."""
     hits = [h for h in _walk(bp.roots, None) if h[0].name and _key(h[0].name) == _key(name)]
+    if not hits and re.search(r"\srow$", name.strip(), re.I):  # the outline line reads `Cards row`, so people say it
+        return _find(bp, name.strip()[:-3])
     if len(hits) > 1:
         raise EditError(f"@{bp.name} has {len(hits)} boxes called {name.strip()}; rename one, or edit the outline")
     return hits[0] if hits else None
