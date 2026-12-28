@@ -157,6 +157,20 @@ def scan(srcs: list[Path], root: Path, include_tests: bool = False, include_stor
         counts = import_counts(lib, importers, project)
         for c in lib.components:
             c.imported_by = counts.get((c.path, c.name), 0)
+        from .contracts import find_contracts
+        texts = []
+        for f in importers:
+            src = project.sources.get(f.resolve())
+            if src is not None:
+                texts.append((f, src.text))
+            else:
+                try:
+                    texts.append((f, f.read_text(encoding="utf-8", errors="replace")))
+                except OSError:
+                    pass
+        slots = find_contracts({c.name for c in lib.components}, texts)
+        for c in lib.components:
+            c.contracts = sorted(slots.get(c.name, ()))
     return lib
 
 

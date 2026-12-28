@@ -250,7 +250,8 @@ def capped_index(lib: Library, cap: int = INJECT_CAP) -> str:
 
 def heads_up(lib: Library, root: Path, session: str) -> str | None:
     from .dupes import HEADS_UP_BAR, group_key
-    groups = [g for g in (lib.dupes or []) if g["confidence"] >= HEADS_UP_BAR]
+    groups = [g for g in (lib.dupes or []) if g["confidence"] >= HEADS_UP_BAR
+              and g.get("kind", "duplicate") == "duplicate"]  # families never
     seen = _load_seen(root, session)
     fresh = [g for g in groups if group_key(g) not in seen][:HEADS_UP_MAX]
     if not fresh:
@@ -295,7 +296,8 @@ def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_
 def post_write_context(file_path: Path, cwd: Path | None = None, text: str | None = None) -> str:
     """After a Write/Edit: if the file defines a new component that looks like
     one the library already has, say so. '' otherwise."""
-    from .dupes import BAR, pair_score
+    from .core import words
+    from .dupes import HEADS_UP_BAR as HEADS_UP, pair_score
     from .react import Project
     file_path = Path(file_path)
     if not file_path.name.endswith((".tsx", ".jsx")):
@@ -324,8 +326,12 @@ def post_write_context(file_path: Path, cwd: Path | None = None, text: str | Non
         for other in lib.components:
             if other.path == rel:
                 continue
+            if other.contracts and c.name != other.name and \
+                    (words(c.name) or [""])[-1] == (words(other.name) or [""])[-1] and \
+                    other.path.rsplit("/", 1)[0] != rel.rsplit("/", 1)[0]:
+                continue  # a new member of a registered family (one more plugin's Inline), not a copy
             s, why = pair_score(matcher, c, other)
-            if s >= BAR and (best is None or s > best[0]):
+            if s >= HEADS_UP and (best is None or s > best[0]):
                 best = (s, other, why)
         if best:
             s, other, why = best

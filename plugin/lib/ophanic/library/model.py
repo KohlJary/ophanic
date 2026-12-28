@@ -41,6 +41,7 @@ class Component:
     framework: str = "react"
     drawing: str | None = None
     imported_by: int | None = None
+    contracts: list[str] = field(default_factory=list)  # slots it's registered under (Inline, View…)
 
     def __post_init__(self) -> None:
         self._body = None  # (Source, span) for drawings; never serialized
@@ -83,6 +84,8 @@ class Component:
             d["framework"] = self.framework
         if self.imported_by is not None:
             d["imported_by"] = self.imported_by
+        if self.contracts:
+            d["contracts"] = list(self.contracts)
         if self.drawing:
             d["drawing"] = self.drawing
         return d
@@ -96,4 +99,5 @@ class Component:
             purpose_source=d.get("purpose_source", "derived"), uses=list(d.get("uses", [])),
             elements=list(d.get("elements", [])), kind=d.get("kind", "function"), line=d.get("line", 0),
             framework=d.get("framework", "react"), drawing=d.get("drawing"), imported_by=d.get("imported_by"),
+            contracts=list(d.get("contracts", [])),
         )

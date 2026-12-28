@@ -243,7 +243,7 @@ def build_parser() -> argparse.ArgumentParser:
     dupes_cmd.add_argument("srcs", nargs="*", type=Path, help="Source directories (default: src/, else the project)")
     dupes_cmd.add_argument("--json", action="store_true", help="The report as JSON")
     dupes_cmd.add_argument("--limit", type=int, default=0, help="Show at most N groups")
-    dupes_cmd.add_argument("--bar", type=float, default=None, help="Confidence a pair needs (default 0.55)")
+    dupes_cmd.add_argument("--bar", type=float, default=None, help="Confidence a pair needs (default 0.45)")
     dupes_cmd.add_argument("--include-tests", action="store_true", help=argparse.SUPPRESS)
     dupes_cmd.add_argument("--include-stories", action="store_true", help=argparse.SUPPRESS)
 
@@ -679,7 +679,7 @@ def _handle_library(args) -> int:
         print(f"Indexed {len(lib.components)} components from {len(lib.files)} files in {took:.2f}s "
               f"({state}): {names}")
         from .library.dupes import HEADS_UP_BAR
-        strong = [g for g in lib.dupes if g["confidence"] >= HEADS_UP_BAR]
+        strong = [g for g in lib.dupes if g["confidence"] >= HEADS_UP_BAR and g["kind"] == "duplicate"]
         if strong:
             print(f"{len(strong)} group(s) look built more than once: `ophanic dupes` for the report.")
     return 0

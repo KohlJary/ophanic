@@ -14,8 +14,8 @@ from __future__ import annotations
 from .core import Library, Matcher, words
 from .model import Component
 
-BAR = 0.55          # a pair must score this to count
-HEADS_UP_BAR = 0.6  # and this for the hook to bring it up unasked
+BAR = 0.45          # a pair must score this to be reported
+HEADS_UP_BAR = 0.55  # and this (and not be a family) for the hook to bring it up unasked
 GENERIC_PROPS = {"children", "className", "style", "id", "onClose", "open", "title", "key", "ref"}
 
 
@@ -34,12 +34,22 @@ def pair_score(m: Matcher, a: Component, b: Component) -> tuple[float, list[str]
             and not (set(a.uses) & set(b.uses)):
         return 0.0, []  # nothing in common past the name's letters: can't reach the bar
     name, shared = m.name_score(a.name, b.name)
-    # one shared prop (`slug`) or one shared element (`button`) is thin
-    # evidence, so overlap counts in full only from 2 props / 3 parts up
-    props = _jaccard(pa, pb) * min(1.0, len(pa & pb) / 2)
-    sa = set(a.uses) | {e for e in a.elements if e not in ("div", "span")}
-    sb = set(b.uses) | {e for e in b.elements if e not in ("div", "span")}
-    struct = _jaccard(sa, sb) * min(1.0, len(sa & sb) / 3)
+    # one shared prop (`slug`) is thin evidence, so overlap counts in full only
+    # from 2 shared props; 4+ shared props that mostly overlap is a shared interface
+    common_props = pa & pb
+    pj = _jaccard(pa, pb)
+    props = pj * min(1.0, len(common_props) / 2)
+    if len(common_props) >= 4 and pj >= 0.6:
+        props = 1.0
+    # structure: the components both render count fully; plain elements
+    # (every form modal has button, form, input) count for half
+    ca, cb = set(a.uses), set(b.uses)
+    ea = {e for e in a.elements if e not in ("div", "span", "p")}
+    eb = {e for e in b.elements if e not in ("div", "span", "p")}
+    struct_c = _jaccard(ca, cb) * min(1.0, len(ca & cb) / 2)
+    struct_e = _jaccard(ea, eb) * min(1.0, len(ea & eb) / 3)
+    struct = max(struct_c, 0.5 * struct_e)
+    sa, sb = ca | ea, cb | eb
     same_dir = _dir(a) == _dir(b)
     wa, wb = words(a.name), words(b.name)
     family = bool(wa and wb and wa[-1] == wb[-1])
@@ -49,10 +59,10 @@ def pair_score(m: Matcher, a: Component, b: Component) -> tuple[float, list[str]
     if a.name == b.name:
         name = 1.0
     score = 0.3 * name + 0.35 * props + 0.25 * struct + 0.1 * place
-    # evidence beyond the name: siblings named alike (XPanel, YPanel) that take
-    # different props and render different things are a family, not duplicates
-    if a.name != b.name and props < 0.3 and struct < 0.3:
-        score *= 0.6
+    # duplicates share an interface: lookalikes that take different props are
+    # siblings (CreateChannelModal, CreateServerModal), not copies
+    if a.name != b.name and props < 0.3:
+        score *= 0.7 if struct_c >= 0.5 else 0.55
     why = []
     if a.name == b.name:
         why.append("same name")
@@ -63,7 +73,7 @@ def pair_score(m: Matcher, a: Component, b: Component) -> tuple[float, list[str]
     if props >= 0.3:
         common = sorted(pa & pb)
         why.append(f"same props ({', '.join(common[:5])})" if props >= 0.99 else f"props overlap ({', '.join(common[:5])})")
-    if struct >= 0.3:
+    if struct >= 0.25:
         common = sorted(sa & sb)
         why.append(f"render the same things ({', '.join(common[:4])})")
     if same_dir:
@@ -71,10 +81,29 @@ def pair_score(m: Matcher, a: Component, b: Component) -> tuple[float, list[str]
     return score, why
 
 
+def _family(members: list[Component], core: tuple[Component, Component]) -> str | None:
+    """Why a group is a family (one per plugin, kind or route, built to one
+    contract) rather than one thing built twice, or None."""
+    shared = set(members[0].contracts)
+    for c in members[1:]:
+        shared &= set(c.contracts)
+    if shared:
+        return f"registered in the same slot ({', '.join(sorted(shared))})"
+    suffixes = {(words(c.name) or [""])[-1] for c in members}
+    dirs = [_dir(c) for c in members]
+    a, b = core
+    pa, pb = a.prop_names - GENERIC_PROPS, b.prop_names - GENERIC_PROPS
+    if len(suffixes) == 1 and len(set(dirs)) == len(dirs) and _jaccard(pa, pb) >= 0.5:
+        return f"one {next(iter(suffixes))} per directory, with the same props"
+    return None
+
+
 def find_dupes(lib: Library, bar: float = BAR, limit: int | None = None) -> list[dict]:
+    """Groups of lookalike components, strongest first. Each group is kind
+    "duplicate" (probably one thing built twice) or "family" (same contract)."""
     comps = lib.components
     m = Matcher(comps)
-    pairs = []
+    scores: dict[tuple[int, int], tuple[float, list[str]]] = {}
     for i in range(len(comps)):
         for j in range(i + 1, len(comps)):
             a, b = comps[i], comps[j]
@@ -83,85 +112,135 @@ def find_dupes(lib: Library, bar: float = BAR, limit: int | None = None) -> list
                 continue
             s, why = pair_score(m, a, b)
             if s >= bar:
-                pairs.append((s, i, j, why))
-    pairs.sort(key=lambda p: (-p[0], p[1], p[2]))
-    parent = list(range(len(comps)))
+                scores[(i, j)] = (s, why)
+    pairs = sorted(((s, i, j, why) for (i, j), (s, why) in scores.items()), key=lambda p: (-p[0], p[1], p[2]))
 
-    def find(x):
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
+    def clears(x: int, y: int) -> bool:
+        return (min(x, y), max(x, y)) in scores
 
-    best: dict[int, tuple[float, list[str]]] = {}
+    # Grow groups from their strongest pair (the core). A newcomer joins only if
+    # it clears the bar against both core members, so a group can't chain
+    # A~B~C into one when A and C have little to do with each other.
+    groups: list[dict] = []
+    member_of: dict[int, int] = {}
     for s, i, j, why in pairs:
-        ri, rj = find(i), find(j)
-        if ri != rj:
-            # keep groups tight: join only if this pair is strong for both sides
-            parent[rj] = ri
-            prev = best.pop(rj, None)
-            cur = best.get(ri)
-            cands = [x for x in (cur, prev, (s, why)) if x]
-            best[ri] = max(cands, key=lambda x: x[0])
-    groups: dict[int, list[int]] = {}
-    for s, i, j, _ in pairs:
-        r = find(i)
-        g = groups.setdefault(r, [])
-        for k in (i, j):
-            if k not in g:
-                g.append(k)
+        gi, gj = member_of.get(i), member_of.get(j)
+        if gi is None and gj is None:
+            member_of[i] = member_of[j] = len(groups)
+            groups.append({"core": (i, j), "members": [i, j], "best": (s, why)})
+            continue
+        if gi is not None and gj is not None:
+            continue
+        g, new = (gi, j) if gi is not None else (gj, i)
+        ci, cj = groups[g]["core"]
+        if clears(new, ci) and clears(new, cj):
+            groups[g]["members"].append(new)
+            member_of[new] = g
     out = []
-    for r, members in groups.items():
-        conf, why = best[r]
-        mem = sorted((comps[k] for k in members), key=lambda c: (-(c.imported_by or 0), c.path, c.name))
+    for grp in groups:
+        conf, why = grp["best"]
+        mem = sorted((comps[k] for k in grp["members"]), key=lambda c: (-(c.imported_by or 0), c.path, c.name))
         keeper = mem[0]
+        family = _family(mem, (comps[grp["core"][0]], comps[grp["core"][1]]))
         out.append({
+            "kind": "family" if family else "duplicate",
             "confidence": round(conf, 2),
             "why": "; ".join(why) or "similar",
+            "contract": family,
             "keeper": {"name": keeper.name, "path": keeper.path, "imported_by": keeper.imported_by or 0},
             "members": [
                 {"name": c.name, "path": c.path, "props": c.props_text(limit=8), "imported_by": c.imported_by or 0}
                 for c in mem
             ],
         })
-    out.sort(key=lambda g: (-g["confidence"], g["keeper"]["name"], g["keeper"]["path"]))
+    # a family is the slot, however the core-based grouping split it up
+    merged: dict[str, dict] = {}
+    rest = []
+    for g in out:
+        key = g["contract"] if g["kind"] == "family" and g["contract"].startswith("registered") else None
+        if key is None:
+            rest.append(g)
+        elif key in merged:
+            have = {(m["name"], m["path"]) for m in merged[key]["members"]}
+            merged[key]["members"] += [m for m in g["members"] if (m["name"], m["path"]) not in have]
+            merged[key]["confidence"] = max(merged[key]["confidence"], g["confidence"])
+        else:
+            merged[key] = g
+    out = rest + list(merged.values())
+    out.sort(key=lambda g: (g["kind"] != "duplicate", -g["confidence"], g["keeper"]["name"], g["keeper"]["path"]))
     return out[:limit] if limit else out
+
+
+def duplicates(groups: list[dict]) -> list[dict]:
+    return [g for g in groups if g.get("kind", "duplicate") == "duplicate"]
+
+
+def families(groups: list[dict]) -> list[dict]:
+    return [g for g in groups if g.get("kind") == "family"]
 
 
 def group_key(g: dict) -> str:
     return "|".join(sorted(f"{m['name']}@{m['path']}" for m in g["members"]))
 
 
+def _member_lines(g: dict, keeper_note: bool) -> list[str]:
+    out = []
+    for m in g["members"]:
+        keep = ""
+        if keeper_note and (m["name"], m["path"]) == (g["keeper"]["name"], g["keeper"]["path"]):
+            keep = "  <- keep (most imported)"
+        props = f" props: {m['props']}" if m["props"] else ""
+        out.append(f"   ◆{m['name']} ({m['path']}){props} · imported by {m['imported_by']}{keep}")
+    return out
+
+
+FAMILY_NOTE = "These share a contract; a shared shell might be worth extracting."
+
+
 def render_text(groups: list[dict]) -> str:
-    if not groups:
-        return "No components look built more than once.\n"
-    out = [f"{len(groups)} group(s) of components that look built more than once (strongest first):", ""]
-    for n, g in enumerate(groups, 1):
-        names = " / ".join(f"◆{m['name']}" for m in g["members"])
-        out.append(f"{n}. {g['confidence']:.2f}  {names}")
-        out.append(f"   why: {g['why']}")
-        for m in g["members"]:
-            keep = "  <- keep (most imported)" if (m["name"], m["path"]) == (g["keeper"]["name"], g["keeper"]["path"]) else ""
-            props = f" props: {m['props']}" if m["props"] else ""
-            out.append(f"   ◆{m['name']} ({m['path']}){props} · imported by {m['imported_by']}{keep}")
-        out.append("")
+    dup, fam = duplicates(groups), families(groups)
+    out: list[str] = []
+    if dup:
+        out += [f"{len(dup)} group(s) of components that look built more than once (strongest first):", ""]
+        for n, g in enumerate(dup, 1):
+            out.append(f"{n}. {g['confidence']:.2f}  " + " / ".join(f"◆{m['name']}" for m in g["members"]))
+            out.append(f"   why: {g['why']}")
+            out += _member_lines(g, True)
+            out.append("")
+    else:
+        out += ["No components look built more than once.", ""]
+    if fam:
+        out += [f"{len(fam)} famil{'y' if len(fam) == 1 else 'ies'} (same contract, built that way on purpose). "
+                f"{FAMILY_NOTE}", ""]
+        for n, g in enumerate(fam, 1):
+            out.append(f"{n}. " + " / ".join(f"◆{m['name']}" for m in g["members"]))
+            out.append(f"   {g['contract']}; {g['why']}")
+            out += _member_lines(g, False)
+            out.append("")
     return "\n".join(out)
 
 
 def render_markdown(groups: list[dict]) -> str:
-    head = ["# Components that look built more than once", "",
-            "Generated by `ophanic dupes`. A report, not a verdict: each group is worth a look, "
-            "and the keeper is the most-imported member.", ""]
-    if not groups:
-        return "\n".join(head + ["None found."]) + "\n"
-    body = []
-    for n, g in enumerate(groups, 1):
-        body.append(f"## {n}. " + " / ".join(f"◆{m['name']}" for m in g["members"]) + f" ({g['confidence']:.2f})")
-        body.append("")
-        body.append(f"Why: {g['why']}. Keeper: ◆{g['keeper']['name']} ({g['keeper']['path']}).")
-        body.append("")
+    dup, fam = duplicates(groups), families(groups)
+    out = ["# Components that look built more than once", "",
+           "Generated by `ophanic dupes`. A report, not a verdict: each group is worth a look, "
+           "and the keeper is the most-imported member.", ""]
+    if not dup:
+        out += ["None found.", ""]
+    for n, g in enumerate(dup, 1):
+        out.append(f"## {n}. " + " / ".join(f"◆{m['name']}" for m in g["members"]) + f" ({g['confidence']:.2f})")
+        out += ["", f"Why: {g['why']}. Keeper: ◆{g['keeper']['name']} ({g['keeper']['path']}).", ""]
         for m in g["members"]:
             props = f", props: {m['props']}" if m["props"] else ""
-            body.append(f"- ◆{m['name']} `{m['path']}`{props}, imported by {m['imported_by']}")
-        body.append("")
-    return "\n".join(head + body).rstrip() + "\n"
+            out.append(f"- ◆{m['name']} `{m['path']}`{props}, imported by {m['imported_by']}")
+        out.append("")
+    if fam:
+        out += ["# Families (same contract)", "", FAMILY_NOTE, ""]
+        for g in fam:
+            out.append("## " + " / ".join(f"◆{m['name']}" for m in g["members"]))
+            out += ["", f"{g['contract'][:1].upper()}{g['contract'][1:]}; {g['why']}.", ""]
+            for m in g["members"]:
+                props = f", props: {m['props']}" if m["props"] else ""
+                out.append(f"- ◆{m['name']} `{m['path']}`{props}")
+            out.append("")
+    return "\n".join(out).rstrip() + "\n"
