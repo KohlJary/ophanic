@@ -225,6 +225,16 @@ def build_parser() -> argparse.ArgumentParser:
                           help="Write the drawing plus one Name.oph per `Name >` box into DIR")
     _library_args(draw_cmd)
 
+    from .edit import __doc__ as edit_help
+    edit_cmd = subparsers.add_parser(
+        "edit",
+        help="Change an outline with commands (move X left of Y, swap, add, remove, size, undo) and redraw it",
+        description=edit_help, formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    edit_cmd.add_argument("file", type=Path, help="Outline file, changed in place")
+    edit_cmd.add_argument("commands", nargs="*", help="Commands, `;` between them (default: stdin, one per line)")
+    edit_cmd.add_argument("-o", "--output", type=Path, help="Output .oph file (default: stdout)")
+
     lib_cmd = subparsers.add_parser(
         "library",
         help="Index the UI components this codebase already has (layouts/library.json and .md)",
@@ -318,6 +328,8 @@ def main(args: list[str] | None = None) -> int:
         return _handle_tokens(parsed)
     if parsed.command == "draw":
         return _handle_draw(parsed)
+    if parsed.command == "edit":
+        return _handle_edit(parsed)
     if parsed.command == "library":
         return _handle_library(parsed)
     if parsed.command == "dupes":
@@ -663,6 +675,27 @@ def _handle_draw(args) -> int:
             print(summary, file=sys.stderr)
             for line in result.lines(lib):
                 print(line, file=sys.stderr)
+    return 0
+
+
+def _handle_edit(args) -> int:
+    from .draw import WARNINGS, DrawError, draw
+    from .edit import NOTES, edit_file, split_commands
+    commands = split_commands("\n".join(args.commands) if args.commands else sys.stdin.read())
+    try:
+        out = draw(edit_file(args.file, commands))
+    except FileNotFoundError:
+        print(f"File not found: {args.file}", file=sys.stderr)
+        return 1
+    except DrawError as e:
+        print(f"edit: {e}\nNothing was changed.", file=sys.stderr)
+        return 1
+    for w in ([] if commands == ["undo"] else NOTES) + WARNINGS:
+        print(f"edit: note: {w}", file=sys.stderr)
+    if args.output:
+        args.output.write_text(out)
+    else:
+        print(out, end="")
     return 0
 
 

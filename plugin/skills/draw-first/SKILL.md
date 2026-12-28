@@ -113,6 +113,9 @@ boxes. Hand-draw only when you need a shape the outline can't say.
   The plugin also does this on its own, into a cache, whenever a prompt is about UI.
 - `ophanic check <file.oph>`: every ◆Name that isn't in the library, with near matches.
 - `ophanic dupes`: components that look built more than once, with a suggested keeper.
+- `ophanic edit FILE.outline 'move ◆People left of ◆Inbox; size ◆People 2'`: when the user wants a
+  drawing changed, send commands instead of writing the outline again, and don't build the page until
+  they say yes. Also `add`, `remove`, `swap`, `rename`, `text`, `undo`; `ophanic edit --help` has them all.
 - `ophanic draw [outline]`: an indented outline in, exact boxes out, already parse-checked.
   `Name >` collapses a box that has its own drawing; `--split DIR` writes those drawings too.
 - `ophanic zoom <file.oph> [Name] [--depth N]`: the overview (nested regions collapsed), or one

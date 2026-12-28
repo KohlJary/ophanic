@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **`ophanic edit`.** Change an outline by saying what moves (`move People left of Inbox; size People 2`)
+  and get the new drawing; `undo` takes it back. Boxes you didn't name keep their order and their place in the tree.
 - **Tables.** The atlas reads tables, columns and foreign keys (Drizzle, and SQL in JS/TS strings) and
   joins them to the code on each table. `query impact TABLE` follows a delete through the cascades;
   `query relations` draws a table's neighbours and lists links nobody declared. On Babelr: 98 of 98

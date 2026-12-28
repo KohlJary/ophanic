@@ -277,6 +277,9 @@ component library's `layouts/library.oph`. `ophanic parse` marks the ones it fin
 (`"ref": {"drawing": "chat-view.oph"}`). Write `◆Name ▸` to say a box has a drawing of its own:
 the overview shows it that way, and `ophanic check` flags a `▸` whose drawing doesn't exist.
 
+Changing your mind is one line, not a new drawing: `ophanic edit chat.outline 'move ◆People left of ◆Inbox'`
+moves that box and redraws, and `undo` puts it back. Settle the layout there, then build once.
+
 In an outline, `Sidebar >` draws Sidebar collapsed, and `ophanic draw outline.txt --split layouts/`
 writes the parent plus one `Name.oph` per `>` box from its indented children: a big outline becomes a
 set of linked files. `@detail:Name` (SPEC.md, Level of Detail) draws one component closer, with
