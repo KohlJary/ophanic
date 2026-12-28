@@ -2,7 +2,7 @@
 
 Ophanic started as one idea: models think better when they draw the layout first. On December 28, 2026 we spent a day trying to prove it, and it wouldn't be proved. What we got was better: a tool that lets a model see its own page, stop rebuilding components you already have, and follow a delete through your database.
 
-This is the whole list, misses included. We wrote each bet down before running it, with the result that would prove us wrong. Of twenty-one bets, two came true, and one of those was a bet that our own map *wouldn't* win. Four were flat misses. Six came out partial or unclear. The other nine couldn't tell us anything, mostly because the model was already close to perfect without help.
+This is the whole list, misses included. We wrote each bet down before running it, with the result that would prove us wrong. Of twenty-one bets, two came true, and one of those was a bet that our own map *wouldn't* win. Four were flat misses. Six came out partial or unclear. The other nine couldn't tell us anything, mostly because the model was already close to perfect without help. (A twenty-second came in after we'd picked the title. The map lost that one too, as we'd bet it would.)
 
 ## What's left standing
 
@@ -74,7 +74,15 @@ Rewriting is a photocopy of a photocopy. Haiku 5.5 didn't have the problem: at n
 
 ### Painting the answer on a map
 
-This one is still open. Haiku got every question about our platformer levels right whether it had the level as numbers, as a map, or both. When code worked out the jumps and painted them onto the map, it used about 60% fewer tokens on the two harder questions, across four levels. We don't yet know if the map did that or the answers did. A plain list of the same spots might do just as well, and that's the twenty-second bet, running as we write this.
+We gave Haiku 5.5 platformer levels and asked it which coins you'd lose if a platform vanished, and where to add one so you could reach the goal. In a first try, letting code work out the jumps and painting them on a text map cut its work by more than half. So we ran it again on eight new levels, against a plain list of the same spots.
+
+| What Haiku got | Right | Tokens it wrote |
+|---|---|---|
+| The level as numbers | 16 of 16 | 33,419 |
+| ...and the reachable spots as a list | 16 of 16 | **10,149** |
+| ...and the reachable spots painted on a map | 16 of 16 | 15,474 |
+
+**What we learned:** the answers did the work, and the picture didn't. Let code figure out the hard part, then hand it over in plain words. That's a note to ourselves about the atlas, too: the drawing may be for you, and the list for the model.
 
 ### Our first plugin made things worse
 
