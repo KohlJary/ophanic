@@ -56,7 +56,19 @@ App row                     ┌────────────────�
                             └──────────────────────────────────────────────────────────┘
 ```
 
-A human sees "the sidebar's on the wrong side" at a glance, before a line of code exists. Nobody reads a 400-word layout plan. What it doesn't do is make a current model better at building the page: we tested drawing first on Haiku 5.5, and plain words did about as well. The drawing is for agreeing on the plan, and for checking the build against it.
+A human sees "the sidebar's on the wrong side" at a glance, before a line of code exists. Nobody reads a 400-word layout plan. And changing your mind is one line, not a new drawing: `ophanic edit chat.outline 'move ◆People left of ◆Inbox'`. Settle it there, then build once.
+
+## What we got wrong
+
+Ophanic started as "models think better when they draw the layout first." We spent a day trying to prove that, with twenty-one bets written down before we ran them, and it didn't hold up. The full list is in **[We Tried to Kill It Twenty-One Times](doc/what-we-tried.md)**. The short version:
+
+| We thought | What happened | What we changed |
+|---|---|---|
+| Drawing first makes a model build better pages. | Haiku 5.5 was already near perfect without it. For older and smaller models, a written plan did about as well or better. | The pitch. Ophanic is for looking at what got built. |
+| A drawing makes a good memory. | It lost to plain notes, 82 to 99, when it was the model's only memory. An index drawn as a map sent people to the right place 68% of the time, a table of contents 79%. | Keep memory as a plain list. A drawing is a view of it. |
+| Our plugin would cut duplicate components. | The first version left more of them than no plugin at all. | We rebuilt when it wakes up and what it shows. The next version left about a third fewer. |
+
+The one bet that won outright wasn't about drawing. A model that rewrote its notes every night slid from 96% right to 75% over forty nights. The same model, only saying what changed while code did the filing, ended at 96%. `ophanic edit` works the same way.
 
 Two front doors, one implementation. Install either or both:
 
@@ -277,8 +289,7 @@ component library's `layouts/library.oph`. `ophanic parse` marks the ones it fin
 (`"ref": {"drawing": "chat-view.oph"}`). Write `◆Name ▸` to say a box has a drawing of its own:
 the overview shows it that way, and `ophanic check` flags a `▸` whose drawing doesn't exist.
 
-Changing your mind is one line, not a new drawing: `ophanic edit chat.outline 'move ◆People left of ◆Inbox'`
-moves that box and redraws, and `undo` puts it back. Settle the layout there, then build once.
+`ophanic edit chat.outline 'move ◆People left of ◆Inbox'` moves that box and redraws, and `undo` puts it back.
 
 In an outline, `Sidebar >` draws Sidebar collapsed, and `ophanic draw outline.txt --split layouts/`
 writes the parent plus one `Name.oph` per `>` box from its indented children: a big outline becomes a
@@ -371,6 +382,7 @@ Key elements:
 ## Documentation
 
 - [SPEC.md](SPEC.md) — Full concept specification
+- [doc/what-we-tried.md](doc/what-we-tried.md) — Every Ophanic bet from December 28, 2026: what held up, what didn't, and what we changed
 - [ab-test/RESULTS.md](ab-test/RESULTS.md) — A/B pilot: one run, one model, self-judged, unequal specs (a pilot, not a result)
 
 ## Development

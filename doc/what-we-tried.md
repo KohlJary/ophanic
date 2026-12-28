@@ -1,0 +1,93 @@
+# We Tried to Kill It Twenty-One Times
+
+Ophanic started as one idea: models think better when they draw the layout first. On December 28, 2026 we spent a day trying to prove it, and it wouldn't be proved. What we got was better: a tool that lets a model see its own page, stop rebuilding components you already have, and follow a delete through your database.
+
+This is the whole list, misses included. We wrote each bet down before running it, with the result that would prove us wrong. Of twenty-one bets, two came true, and one of those was a bet that our own map *wouldn't* win. Four were flat misses. Six came out partial or unclear. The other nine couldn't tell us anything, mostly because the model was already close to perfect without help.
+
+## What's left standing
+
+**It sees what it built.** `ophanic see` renders the page and gives the model a map of it in text. On a page our own checklist scored 100 out of 100, it found "No conversations" sitting under three conversations. On another, it found a photo gallery squeezed to 23% of a phone screen where the drawing said 90%. Those are two finds from three pages we picked, so we can't give you a rate.
+
+**It knows what you already have.** Over a ten-ticket build in a real codebase, Haiku 5.5 with the hooks on left about a third fewer duplicate components (3.8 against 5.7 per run) at 58% of the cost. That's three runs a side, and it missed our own bar, which was 40% fewer.
+
+**It knows what's wired to what.** `ophanic atlas` maps a 441-file app in about five seconds with no model involved, and its table map matched all 98 foreign keys in the real database. Checking that map is how we found that deleting a file could delete its chat and leave the chat's message behind, pointing at nothing. On eight database tickets the model was already right 99.7% of the time without it. With it, the work cost 37% less. We hadn't bet on cost, so treat that as a lead until we do.
+
+**It changes a drawing by saying what moved.** `ophanic edit` takes `move People left of Inbox` and redraws. In a small check, a change took about 7 seconds, against 13 to 15 to change the page itself.
+
+## What died
+
+### Drawing first makes the model build better
+
+This was the founding idea, so we gave it every chance we could think of.
+
+| Who built it | The job | Ticket only | Written plan | Drawing |
+|---|---|---|---|---|
+| Haiku 5.5 | specs with every detail | 97.3 | | 95.2 |
+| Haiku 5.5 | messy real-world tickets | 97.3 | 96.2 | 99.2 |
+| Haiku 5.5 | odd shapes (radial menus, game boards) | 98.2 | 97.7 | 98.9 |
+| Haiku 5.5 | changing big existing pages | 94.9 | | 96.5 |
+| Haiku 5.5 | a real legacy app (phpBB) | 100 | | 96.4 |
+| Haiku 4.5 | messy tickets | 95.5 | 95.5 | 93.1 |
+| Haiku 4.5 | odd shapes | 81.0 | 88.6 | 92.9 |
+| Haiku 4.5, thinking off | messy tickets | 93.5 | 96.2 | 93.0 |
+| Haiku 4.5, thinking off | odd shapes | 73.5 | 82.9 | 81.8 |
+| qwen3-coder | messy tickets | 85.0 | 81.7 | 80.9 |
+| qwen3-coder | odd shapes | 69.0 | 83.1 | 71.2 |
+| qwen3-14b | messy tickets | 75.6 | 83.7 | 78.5 |
+| qwen3-14b | odd shapes | 61.4 | 66.1 | 61.6 |
+
+<sub>Percent of layout checks passed, scored by script. Two or three builds per layout per column. On the two jobs that changed existing pages, the drawing was a map of what was already there.</sub>
+
+The new Haiku doesn't need it. The older one, on odd shapes, was helped by planning of any kind, and a written plan did the job about as well. The small local models did no better with a drawing than with words, and usually worse.
+
+We also checked whether a drawing is a good way to hand work from a strong model to a weaker one. It depended on who caught it: Haiku 4.5 did 7 points better from the drawing than from the written plan, and qwen3-coder did 3 points worse.
+
+**What we learned:** the models outgrew the crutch. What they still can't do is look at the result. So the pitch flipped, from "draw before you build" to "look at what you built."
+
+### A drawing makes a good memory
+
+It doesn't. We tried four ways.
+
+- **Keeping state in a drawing.** Over a 40-turn triage where the file was the model's only memory, plain notes scored 99.4 and a map 81.9. A box can only sit in one place, and real things belong to two: under a parent task *and* in a project.
+- **Tracking a room full of people.** We made up a club of 30 people with forty nights of who likes whom. A map and a set of notes both answered 9 of 9. The map cost about three times as much.
+- **Asking a big store.** With 887 real commits written as a list, a sorted list and a grid, Haiku 5.5 got 32, 31 and 30 of 32. Haiku 4.5 with its thinking off got 17, 19 and 14. The odd part is that the grid was its *best* form for vague half-memories (14 of 16, against 9 and 10) and got zero of 16 on questions about weeks and order, which is what a grid is supposed to be for.
+- **Making an index.** Haiku 5.5 sorted 869 memories into 30 places, as a table of contents or as a map. A fresh model using only the index found the right place 79% of the time from the list and 68% from the map.
+
+**What we learned:** keep memory as a plain list, sorted by topic. And change it a line at a time, because that was the one bet that won outright. Fed one night of the club at a time, Haiku 4.5 with thinking off either rewrote its whole notes file or only said what changed and let code file it:
+
+| Night | 1 | 5 | 10 | 20 | 30 | 40 |
+|---|---|---|---|---|---|---|
+| Rewrites its notes | 93 | 96 | 88 | 83 | 81 | **75** |
+| Says what changed | 63 | 90 | 91 | 93 | 95 | **96** |
+
+Rewriting is a photocopy of a photocopy. Haiku 5.5 didn't have the problem: at night forty it scored 100 rewriting and 98 with commands, and the commands cost about a third as much. It's the same trick as `ophanic edit`, which is where the idea came from.
+
+### Painting the answer on a map
+
+This one is still open. Haiku got every question about our platformer levels right whether it had the level as numbers, as a map, or both. When code worked out the jumps and painted them onto the map, it used about 60% fewer tokens on the two harder questions, across four levels. We don't yet know if the map did that or the answers did. A plain list of the same spots might do just as well, and that's the twenty-second bet, running as we write this.
+
+### Our first plugin made things worse
+
+The first version of the reuse hooks was supposed to cut duplicate components. Over ten tickets it left *more* of them than no plugin at all (3.5 against 2.8 per run) and cost 38% more. It only woke up when a ticket used a UI word, and none of the ten real tickets did. When it was over its size limit, it dropped the very components the ticket needed.
+
+**What we learned:** real tickets don't say "component." We rebuilt the trigger and ranked the list by what the ticket is about, then ran ten new tickets. That's the "third fewer" above.
+
+## How we got fooled
+
+**We kept testing where there was nothing to win.** Eight of the bets told us nothing because the model was already nearly perfect without help. If the baseline is 97, you can't measure an improvement. Now we check the baseline first.
+
+**We lost a whole run.** Forty-eight finished runs of the atlas test were in a temp folder when the machine went down. Before the crash the model had been using the map in 18 of 24 runs, and we'd seen no sign it made the work more complete. Runs get copied out as they finish now.
+
+**We graded a right answer wrong.** In the memory store, some commits had been saved in two repos. The model named both and we marked it wrong until we read the misses. The club had a sentence of ours that could be read two ways, and the model read it the other way. Read the misses before you believe the score.
+
+**We can't see inside.** Haiku 5.5 thinks before most builds and doesn't show it. It might be drawing in its head. The few summaries we could read were words and arithmetic, and the seven builds where it didn't think at all still scored 100, but that doesn't rule it out.
+
+## What we haven't tested
+
+- Whether `see` catches problems at a useful rate, against a screenshot or just asking the model to check its work.
+- Whether settling the layout in boxes and building once beats building the page and adjusting it.
+- The table map's 37% saving, on new tickets, with the bet written first.
+- Memory from real conversations, where nobody announces that anything changed.
+- Any of this with a person in the loop. The drawing's best job is letting two people point at the same box, and we have no number for that.
+
+The raw runs, with every prompt and output, are in our own receipts folder, which isn't public yet. Most of these are a few layouts, two or three runs each, mostly on one small model family. They're good enough to change our minds. They aren't good enough to change yours without a rerun, so [tell us](https://github.com/KohlJary/ophanic/issues) when yours comes out different.
