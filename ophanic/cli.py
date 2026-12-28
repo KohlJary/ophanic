@@ -205,6 +205,14 @@ def main(args: list[str] | None = None) -> int:
         help="Output format (default: css)",
     )
 
+    draw_cmd = subparsers.add_parser(
+        "draw",
+        help="Render an indented outline as an Ophanic drawing (write the tree, get the boxes)",
+    )
+    draw_cmd.add_argument("file", nargs="?", type=Path, help="Outline file (default: stdin)")
+    draw_cmd.add_argument("-o", "--output", type=Path, help="Output .oph file (default: stdout)")
+    draw_cmd.add_argument("--no-check", action="store_true", help="Skip the parse check")
+
     parsed = parser.parse_args(args)
 
     if parsed.command == "parse":
@@ -217,6 +225,8 @@ def main(args: list[str] | None = None) -> int:
         return _handle_figma(parsed)
     if parsed.command == "tokens":
         return _handle_tokens(parsed)
+    if parsed.command == "draw":
+        return _handle_draw(parsed)
 
     return 0
 
@@ -502,6 +512,24 @@ def _handle_tokens(args: argparse.Namespace) -> int:
     except Exception as e:
         print(f"Error: {e}", file=sys.stderr)
         return 1
+
+
+def _handle_draw(args) -> int:
+    from .draw import DrawError, draw
+    try:
+        src = args.file.read_text() if args.file else sys.stdin.read()
+        out = draw(src, check=not args.no_check)
+    except FileNotFoundError:
+        print(f"File not found: {args.file}", file=sys.stderr)
+        return 1
+    except DrawError as e:
+        print(f"draw: {e}", file=sys.stderr)
+        return 1
+    if args.output:
+        args.output.write_text(out)
+    else:
+        print(out, end="")
+    return 0
 
 
 if __name__ == "__main__":

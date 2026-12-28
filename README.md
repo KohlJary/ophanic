@@ -13,6 +13,14 @@
 
 **[Read the theory →](doc/)** Why spatial text encoding might matter beyond layout.
 
+## Drawing without counting: `ophanic draw`
+
+Write the tree, get the boxes. Indentation is containment, `row` puts children side by side, a number is a share of the width, `| text` is a line inside a box, `@narrow 40` is a breakpoint and its width. See `ophanic/draw.py` for the format.
+
+```
+ophanic draw outline.txt -o layouts/view.oph
+```
+
 ## The Problem
 
 LLMs are bad at frontend layout. Not because they can't write CSS — they can. They're bad because they **can't see what they're building**. Layout is a spatial problem, and LLMs think in text.
