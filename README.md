@@ -2,9 +2,39 @@
 
 *Named for the Ophanim — the "wheels within wheels" covered in eyes. Nested structures that see.*
 
-**A layout specification language that LLMs can actually see.**
+**Your model can write anything and see nothing. Ophanic is the eyes.**
 
-Your model can't see the UI it's building. It reads a sea of `<div>`s and guesses. Ophanic gives it the layout as text it can read at a glance, boxes drawn in Unicode, and it builds from what it saw:
+It ships a page it never looked at, next to a component it didn't know you had, wired to an endpoint it guessed about. Ophanic turns all three into text it can read: the page it built, the parts you already own, and what's connected to what.
+
+**It sees what it built.** `ophanic see` renders the page and hands back a map in plain text. This one is real: a support console a model built, which our own layout checklist scored 100 out of 100.
+
+```
+$ ophanic see console.html
+    0         1         2         3         4         5         6
+  0 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+  1 BBBBBBBBBBBBBDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDHHHHHHHHHHHHHH
+  3 CCCCCCCCCCCCCDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDHHHHHHHHHHHHHH
+    ⋮
+ 18 CCCCCCCCCCCCCEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEHHHHHHHHHHHHHH
+ 19 ?????????????EFFFEEEEEEEEEEEEEEEEEEEEEEEEEEEEGGGEHHHHHHHHHHHHHH
+  A AppTopBar   B QueueFilters   C QueueList   D ConversationThread
+  E ReplyBox    F MacrosButton   G SendButton  H CustomerDetails
+notices
+  - text outside every component ('?' on the map): "No conversations" (y749)
+  - empty-state text "No conversations" is showing next to 3 real items
+```
+
+<sub>Rows and the legend trimmed to fit.</sub>
+
+"No conversations," it says, under three conversations. The checklist never noticed. Give `see` a drawing with `--against` and it also lists where the build and the plan disagree.
+
+**It knows what you've already built, and it reuses it.** Every codebase has three message cards because nobody remembered the first two. Ophanic indexes the UI components a project already has (name, file, props, a one-line purpose, how many places import it), puts the part of that list that fits in front of the model whenever you ask it to build or change something (the generic building blocks always, then whatever the ask is about), and the model draws with `◆MessageItem` instead of inventing `◆MessageCard`. When it writes a new component anyway, the plugin catches it on the spot: "◆ChatBubble (src/components/ChatBubble.tsx) looks like the same thing. Reuse it unless there's a reason," with the import and the props to pass. And it finds the ones already built twice: `ophanic dupes` groups the lookalikes and names the keeper (the most imported). Nobody has to know any of this exists: the plugin builds the index on its own, outside your repo, the first time you ask for something. On Babelr: 159 components from 132 files, indexed in under a second.
+
+Over a ten-ticket build in that codebase, Haiku 5.5 with the hooks on left about a third fewer duplicate components than without them (3.8 against 5.7 per run), at 58% of the cost. That's three runs a side in one codebase, and an earlier version of the plugin made duplication worse before we fixed it.
+
+**It sees what's wired to what.** `ophanic atlas` maps a full-stack app from its code: pages, components, endpoints, functions, stores. `ophanic atlas trace` follows one signal end to end, and `ophanic query impact X` says what a change to X reaches. Babelr's 441 files and 347 endpoints take about five seconds, with no model involved.
+
+**And it draws, for the two of you.** Write an indented outline and Ophanic makes the boxes, exact to the character:
 
 ```
 $ ophanic draw outline.txt
@@ -26,11 +56,7 @@ App row                     ┌────────────────�
                             └──────────────────────────────────────────────────────────┘
 ```
 
-The model writes the tree, and Ophanic draws the boxes exact to the character and checks that they parse, so nobody counts columns. The drawing is the plan you agree on before a line of code exists, and the spec the model builds from after. A human sees "the sidebar's on the wrong side" at a glance. Nobody reads a 400-word layout plan.
-
-**It's a Claude Code plugin that gets used without being asked.** Most plugins sit there until you invoke them. Ophanic's hooks put "draw the structure first" in front of the model every session. Measured on Haiku: without the hook it drew on **0 of 50** structure tasks, and with it on **31–61%**. That covers UIs, and also plans, org charts, codebases and triage: anything where you have to keep track of how things relate hierarchically or spatially.
-
-**It knows what you've already built, and it reuses it.** Every codebase has three message cards because nobody remembered the first two. Ophanic indexes the UI components a project already has (name, file, props, a one-line purpose, how many places import it), puts the part of that list that fits the prompt in front of the model whenever a prompt is about UI (the generic building blocks always, then whatever the prompt is about), and the model draws with `◆MessageItem` instead of inventing `◆MessageCard`. When it writes a new component anyway, the plugin catches it on the spot: "◆ChatBubble (src/components/ChatBubble.tsx) looks like the same thing. Reuse it unless there's a reason," with the import and the props to pass. And it finds the ones already built twice: `ophanic dupes` groups the lookalikes and names the keeper (the most imported). Nobody has to know any of this exists: the plugin builds the index on its own, outside your repo, the first time a prompt touches UI. On Babelr: 159 components from 132 files, indexed in under a second.
+A human sees "the sidebar's on the wrong side" at a glance, before a line of code exists. Nobody reads a 400-word layout plan. What it doesn't do is make a current model better at building the page: we tested drawing first on Haiku 5.5, and plain words did about as well. The drawing is for agreeing on the plan, and for checking the build against it.
 
 Two front doors, one implementation. Install either or both:
 
@@ -55,11 +81,11 @@ Also in 1.1: **design tokens** (`pad:$space-3 tone:$surface` in a box, values de
 
 ## The Problem
 
-LLMs are bad at frontend layout. Not because they can't write CSS — they can. They're bad because they **can't see what they're building**. Layout is a spatial problem, and LLMs think in text.
+Models got good at layout. They can hold a page in their head from a plain description and write the CSS for it. What they still can't do is **look**: at the page that actually rendered, at the component three folders over, at what breaks when they rename a field.
 
 ## The Solution
 
-What if the spec *is* the layout?
+Give it to them as text, because text is what they read. A drawing, a rendered page and a codebase all fit on the same grid:
 
 ```
 ┌─────────────────────────────────────────────┐
@@ -69,7 +95,7 @@ What if the spec *is* the layout?
 └────────────┴────────────────────────────────┘
 ```
 
-Fixed-width Unicode box-drawing characters encode proportional spatial relationships in plain text. An LLM can read and write this natively — no spatial reasoning required.
+Fixed-width Unicode box-drawing characters encode proportional spatial relationships in plain text, readable by a person and a model alike.
 
 ## Status
 
@@ -79,6 +105,9 @@ Fixed-width Unicode box-drawing characters encode proportional spatial relations
 - [x] React adapter — generate components from IR
 - [x] Reverse adapter — generate diagrams from existing React/CSS
 - [x] Figma import — generate diagrams from design files (no automated tests yet)
+- [x] `see` — a rendered page as a text map, with notices, and a diff against its drawing
+- [x] Component library — index, reuse hints, duplicate reports
+- [x] Atlas — a full-stack app as linked maps, with `trace` and `query`
 - [x] Design tokens, phase 1 — `pad:$space-3 tone:$surface` in a box, values once in `@tokens`, CSS vars or Tailwind out ([spec](doc/ophanic-tokens-SPEC.md))
 
 ## Installation
@@ -176,6 +205,27 @@ ophanic figma abc123XYZ --depth 3
 
 # Output to file
 ophanic figma abc123XYZ -o design.oph
+```
+
+### Look at what got built: `see`
+
+```bash
+ophanic see page.html                              # maps at 1280 and 390 px, plus notices
+ophanic see http://localhost:5173 --widths 1280,768,390
+ophanic see page.html --against layouts/page.oph   # where the build and the drawing disagree
+ophanic see page.html --state open="document.querySelector('#menu').click()"
+```
+
+It needs Chromium or Chrome. In CI, containers and other places that block the browser's sandbox,
+set `OPHANIC_NO_SANDBOX=1` for pages you trust.
+
+### Follow the wires: `atlas`, `query`
+
+```bash
+ophanic atlas                          # map the app into layouts/atlas/
+ophanic atlas trace "send a message"   # one signal, end to end
+ophanic query impact getMembers        # what a change reaches
+ophanic query orphans                  # code nothing seems to use (check before deleting)
 ```
 
 ### Reuse what's there: `library`, `check`, `dupes`
