@@ -26,6 +26,11 @@ classifiers = [
 ]
 requires-python = ">=3.10"
 
+[project.optional-dependencies]
+# `ophanic see` drives the system's Chromium with no extra packages; Playwright is the
+# alternative where there's no system browser (then: playwright install chromium)
+see = ["playwright>=1.40"]
+
 [project.urls]
 Homepage = "https://github.com/KohlJary/ophanic"
 Repository = "https://github.com/KohlJary/ophanic"

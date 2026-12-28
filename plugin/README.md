@@ -23,7 +23,10 @@ That's all: the plugin carries its own copy of the tools (`lib/`, pure Python), 
   look built more than once (each group once per session). After a Write or Edit of a `.tsx`/`.jsx`
   file, it says when the new component looks like one that already exists. A project too big to scan
   in about two seconds gets one line pointing at `/ophanic:library` instead.
-- **Commands**: `/ophanic:library`, `/ophanic:dupes`, `/ophanic:check`, `/ophanic:draw`,
+- **`/ophanic:see`**: eyes. Renders the page you built in headless Chromium and shows it as a tile
+  map, Dwarf Fortress style (one glyph per component, `.` for floor), with a legend and notices; given
+  the drawing, it lists the differences in plain words. Needs Chromium or Chrome on the machine.
+- **Commands**: `/ophanic:library`, `/ophanic:dupes`, `/ophanic:check`, `/ophanic:draw`, `/ophanic:see`,
   `/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`, `/ophanic:figma`. Each runs the same
   code as the CLI command of the same name (`bin/ophanic`, then Claude presents the result).
 - **`/diagram` command** and **`ophanic` agent**: diagrams from existing React components. `reverse` isn't reliable on complex components yet; they say so and fall back to drawing by hand.

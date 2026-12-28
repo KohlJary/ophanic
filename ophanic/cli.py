@@ -256,6 +256,24 @@ def build_parser() -> argparse.ArgumentParser:
     check_cmd.add_argument("--strict", action="store_true", help="Exit 1 when any ◆Name isn't in the library")
     check_cmd.add_argument("--json", action="store_true", help="The result as JSON")
 
+    see_cmd = subparsers.add_parser(
+        "see",
+        help="Render a page and show what was built as a tile map; with --against, how it differs from a drawing",
+    )
+    see_cmd.add_argument("target", help="A URL or an .html file")
+    see_cmd.add_argument("--widths", default="1280,390", help="Viewport widths, comma-separated (default: 1280,390)")
+    see_cmd.add_argument("--cols", type=int, default=64, help="Map width in characters (default: 64)")
+    see_cmd.add_argument("--max-rows", type=int, default=40, help="Most rows a map gets (default: 40)")
+    see_cmd.add_argument("--select", help="CSS selectors for the components (instead of data-c tags or the landmark heuristic)")
+    see_cmd.add_argument("--depth", type=int, default=3, help="Nesting depth for the untagged heuristic (default: 3)")
+    see_cmd.add_argument("--state", action="append", default=[], metavar="NAME=JS",
+                         help="Run JS before capture to show a state (e.g. open=\"document.querySelector('#menu').click()\"); repeatable")
+    see_cmd.add_argument("--against", type=Path, help="A drawing (.oph) to compare the build with")
+    see_cmd.add_argument("--tolerance", type=float, default=0.10,
+                         help="How far a width share may be off before it's a difference (default: 0.10)")
+    see_cmd.add_argument("--backend", choices=["auto", "playwright", "cdp"], default="auto", help=argparse.SUPPRESS)
+    see_cmd.add_argument("--json", action="store_true", help="JSON for tools")
+
     hook_cmd = subparsers.add_parser("hook", help=argparse.SUPPRESS)
     hook_cmd.add_argument("event", choices=["prompt", "post"])
     return parser
@@ -288,6 +306,8 @@ def main(args: list[str] | None = None) -> int:
         return _handle_check(parsed)
     if parsed.command == "hook":
         return _handle_hook(parsed)
+    if parsed.command == "see":
+        return _handle_see(parsed)
 
     return 0
 
@@ -717,6 +737,43 @@ def _handle_check(args) -> int:
         for line in result.lines(lib):
             print(line)
     return 1 if (args.strict and result.missing) else 0
+
+
+def _handle_see(args) -> int:
+    import json as json_module
+    from . import see as see_mod
+
+    try:
+        widths = [int(w) for w in str(args.widths).replace(" ", "").split(",") if w]
+        states = [see_mod.parse_state(s) for s in args.state]
+    except ValueError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 2
+    if not widths or any(w < 100 for w in widths):
+        print("Error: --widths takes pixel widths of 100 or more, e.g. 1280,390", file=sys.stderr)
+        return 2
+    if args.against and not args.against.is_file():
+        print(f"Error: no drawing at {args.against}", file=sys.stderr)
+        return 2
+    try:
+        res = see_mod.see(args.target, widths=widths, states=states, select=args.select, cols=args.cols,
+                          max_rows=args.max_rows, depth=args.depth,
+                          against=str(args.against) if args.against else None,
+                          tolerance=args.tolerance, backend=args.backend)
+    except see_mod.BrowserMissing as e:
+        print(str(e))
+        return 3
+    except FileNotFoundError as e:
+        print(f"Error: no such file: {e}", file=sys.stderr)
+        return 2
+    except OphanicError as e:
+        print(f"Error in the drawing: {e}", file=sys.stderr)
+        return 1
+    except RuntimeError as e:
+        print(f"Error: {e}", file=sys.stderr)
+        return 1
+    print(json_module.dumps(res.to_dict(), indent=1) if args.json else res.text())
+    return 0
 
 
 def _handle_hook(args) -> int:

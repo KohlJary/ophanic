@@ -31,7 +31,13 @@ agree on it with the user, build from it, and keep it.
    until it's right. This is the cheap place to change your mind.
 5. **Build from it.** Widths are proportions: a box a quarter of the line is about a quarter of
    the width. Then, for look and feel, use the `frontend-design` skill if it's installed.
-6. **Keep it true.** When the built UI differs from the drawing (it will), update the drawing
+6. **Look at what you built.** Run `ophanic see <page or url> --against layouts/<file>.oph`
+   (`/ophanic:see`). It renders the page at desktop and phone width and prints a tile map (a
+   glyph per `data-c` component, so tag what you build with `data-c="Name"`) and the differences
+   from the drawing in plain words: missing, extra, shown where the drawing hides it, wrong
+   order, wrong containment, widths off. Fix the differences once, in the code or the drawing,
+   whichever is wrong, and run it again.
+7. **Keep it true.** When the built UI differs from the drawing (it will), update the drawing
    in the same commit. A stale drawing is worse than none.
 
 ## Running the tools
@@ -39,7 +45,8 @@ agree on it with the user, build from it, and keep it.
 Every `ophanic <cmd>` here runs as `python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" <cmd>`: the
 plugin's own front door, which uses `ophanic` from PATH when it's new enough and the plugin's
 bundled copy otherwise, so nothing needs installing. Most have a slash command too:
-`/ophanic:library`, `/ophanic:check`, `/ophanic:draw`, `/ophanic:dupes`, `/ophanic:generate`.
+`/ophanic:library`, `/ophanic:check`, `/ophanic:draw`, `/ophanic:see`, `/ophanic:dupes`,
+`/ophanic:generate`.
 
 ## Don't hand-draw the boxes: `ophanic draw`
 
@@ -102,6 +109,9 @@ boxes. Hand-draw only when you need a shape the outline can't say.
 - `ophanic dupes`: components that look built more than once, with a suggested keeper.
 - `ophanic draw [outline]`: an indented outline in, exact boxes out, already parse-checked.
 - `ophanic parse <file.oph> [--pretty]`: the drawing as JSON (the check in step 3).
+- `ophanic see <page.html | url> [--against <file.oph>]`: the built page as a tile map at 1280 and
+  390px, a legend and notices; with `--against`, the differences from the drawing. Needs Chromium
+  or Chrome on the machine (or `pip install 'ophanic[see]'`); it says so in one line if there's none.
 - `ophanic generate <file.oph>`: a React skeleton from a drawing; library components are
   imported from their files, not scaffolded. A starting point, not the final code.
 - `ophanic tokens <file.oph>`: design tokens to CSS or a Tailwind config.
