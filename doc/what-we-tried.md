@@ -96,7 +96,7 @@ It's cheaper. It isn't faster. We gave Haiku 5.5 three screens and the same eigh
 
 <sub>Three of our checks turned out to punish fair answers. Without them the scores are 93, 98 and 97.</sub>
 
-Boxes were ahead on money by the second change. They lost points in two places: a misread request (a banner above the top bar, not under it), and a build that wrapped a row of four boxes into two rows. The first is the kind of thing you'd catch by looking at the drawing, and nobody was looking.
+Boxes were ahead on money by the second change. They lost points in two places. Some requests were drawn wrong, like a banner above the top bar when we'd asked for under it. And some builds wrapped a row of four boxes into two rows. You'd catch the first kind by looking at the drawing, and nobody was looking.
 
 **What we learned:** if you already know what you want, say it all at once. Boxes are for when you don't, and need something to point at. The run also showed `edit` refusing 27 commands, mostly for saying "Cards row" when the box was called Cards. It takes that now.
 
