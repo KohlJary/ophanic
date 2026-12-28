@@ -9,7 +9,8 @@ import re
 import sys
 
 SESSION = ("Ophanic is the default way to think about structure here, not an occasional tool. "
-           "Whenever a task involves a UI, or more than a few related things (plans, a system's parts, a "
+           "The rule: any time you have to keep track of how things relate hierarchically or spatially, "
+           "that's Ophanic. So whenever a task involves a UI, or more than a few related things (plans, a system's parts, a "
            "codebase, a triage, people and how they relate, a schedule), draw it as an Ophanic box layout "
            "first, check it parses, show it, and work from the drawing (skills draw-first and lay-it-out). "
            "A flat list or a prose description of structure is the exception and needs a reason.")

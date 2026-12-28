@@ -1,10 +1,13 @@
 ---
 name: lay-it-out
-description: "Organize anything that has structure as a spatial text drawing, not prose or a flat list: plans and epics, a codebase's parts, a system's state, who relates to whom, a schedule, a triage. Use when you're holding more than a handful of related things and their arrangement matters (containment, adjacency, size, order), when a list has gone flat and stopped meaning anything, or when the user asks to map, sort, organize or see the shape of something. For UI layouts use draw-first instead."
+description: "Any time you have to keep track of how things relate hierarchically or spatially, use this. Organize anything that has structure as a spatial text drawing, not prose or a flat list: plans and epics, a codebase's parts, a system's state, who relates to whom, a schedule, a triage. Use when you're holding more than a handful of related things and their arrangement matters (containment, adjacency, size, order), when a list has gone flat and stopped meaning anything, or when the user asks to map, sort, organize or see the shape of something. For UI layouts use draw-first instead."
 allowed-tools: Bash(ophanic:*), Read, Write, Edit, Glob
 ---
 
 # Lay it out
+
+The rule (Kohl, 2026-12-28): any time you gotta keep track of how shit relates hierarchically
+or spatially, that's Ophanic.
 
 Text is all you need, if the text is arranged. A flat list makes every item look the same size
 and the same distance from every other. A drawing says what's inside what, what sits next to
