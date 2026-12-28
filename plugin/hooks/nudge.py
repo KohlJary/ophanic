@@ -8,9 +8,11 @@ import json
 import re
 import sys
 
-SESSION = ("Ophanic is installed. Before building or changing a UI, draw it first (skill draw-first). "
-           "When holding more than a handful of related things (plans, a system's parts, a triage, "
-           "who relates to whom), lay them out as a box drawing, not a flat list (skill lay-it-out).")
+SESSION = ("Ophanic is the default way to think about structure here, not an occasional tool. "
+           "Whenever a task involves a UI, or more than a few related things (plans, a system's parts, a "
+           "codebase, a triage, people and how they relate, a schedule), draw it as an Ophanic box layout "
+           "first, check it parses, show it, and work from the drawing (skills draw-first and lay-it-out). "
+           "A flat list or a prose description of structure is the exception and needs a reason.")
 
 UI = re.compile(r"\b(layout|ui|ux|interface|screen|panel|sidebar|navbar|modal|component|frontend|front-end|"
                 r"css|tailwind|responsive|mobile|mockup|mock-up|wireframe|dashboard|redesign)s?\b", re.I)
