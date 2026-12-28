@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 
 DEFAULT_WIDTH = 100
 MIN_INNER = 4
+WARNINGS: list[str] = []
 
 
 class DrawError(ValueError):
@@ -184,13 +185,14 @@ def render_box(node: Node, width: int) -> list[str]:
         body.append(" " + ln.ljust(content_w) + " ")
     if node.children:
         if node.row:
-            n = len(node.children)
-            widths = _split(content_w - (n - 1), [c.weight for c in node.children])
-            boxes = [render_box(c, w) for c, w in zip(node.children, widths)]
-            h = max(len(b) for b in boxes)
-            boxes = [_stretch(b, h) for b in boxes]
-            for i in range(h):
-                body.append(" " + " ".join(b[i] for b in boxes).ljust(content_w) + " ")
+            for line in _wrap_row(node, content_w):
+                n = len(line)
+                widths = _split(content_w - (n - 1), [c.weight for c in line])
+                boxes = [render_box(c, w) for c, w in zip(line, widths)]
+                h = max(len(b) for b in boxes)
+                boxes = [_stretch(b, h) for b in boxes]
+                for i in range(h):
+                    body.append(" " + " ".join(b[i] for b in boxes).ljust(content_w) + " ")
         else:
             for c in node.children:
                 for ln in render_box(c, content_w):
@@ -198,6 +200,38 @@ def render_box(node: Node, width: int) -> list[str]:
     if not body:
         body.append(" " * inner)
     return ["┌" + "─" * inner + "┐"] + ["│" + ln + "│" for ln in body] + ["└" + "─" * inner + "┘"]
+
+
+def _min_width(node: Node) -> int:
+    """The narrowest a box can be and still show its label on one line."""
+    label = _label(node) or ""
+    return max(MIN_INNER + 2, len(label) + 4)
+
+
+def _wrap_row(node: Node, width: int) -> list[list[Node]]:
+    """Split a row's children into lines that fit, like flex-wrap.
+
+    A row that fits stays one line, exactly as before. A row too narrow for its
+    children (a button row at phone width) wraps onto more lines, in order,
+    instead of failing; the wrap is reported in WARNINGS.
+    """
+    kids = node.children
+    widths = _split(width - (len(kids) - 1), [c.weight for c in kids])
+    if all(w >= _min_width(c) for c, w in zip(kids, widths)):
+        return [kids]
+    lines: list[list[Node]] = [[]]
+    used = 0
+    for c in kids:
+        need = min(_min_width(c), width)
+        extra = need + (1 if lines[-1] else 0)
+        if lines[-1] and used + extra > width:
+            lines.append([])
+            used, extra = 0, need
+        lines[-1].append(c)
+        used += extra
+    WARNINGS.append(f"line {node.line}: {len(kids)} boxes didn't fit side by side in "
+                    f"{width} characters; wrapped onto {len(lines)} lines")
+    return lines
 
 
 def _stretch(box: list[str], height: int) -> list[str]:
@@ -209,6 +243,7 @@ def _stretch(box: list[str], height: int) -> list[str]:
 
 
 def render(src: str) -> str:
+    WARNINGS.clear()
     title, bps = parse_outline(src)
     out: list[str] = []
     if title:
