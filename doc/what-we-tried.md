@@ -38,11 +38,21 @@ This was the founding idea, so we gave it every chance we could think of.
 
 <sub>Percent of layout checks passed, scored by script. Two or three builds per layout per column. On the two jobs that changed existing pages, the drawing was a map of what was already there.</sub>
 
-The new Haiku doesn't need it. The older one, on odd shapes, was helped by planning of any kind, and a written plan did the job about as well. The small local models did no better with a drawing than with words, and usually worse.
+The new Haiku doesn't need our help. The older one did get something from it. On odd shapes, drawing first took Haiku 4.5 from 81 to 93, and with its thinking off, from 74 to 82. Building from the *new* Haiku's drawings, it went from 74 to 89, better on seven of eight layouts and tied on the other. That last one is the strongest result drawing got all day.
+
+The catch is that a written plan helped too. It got Haiku 4.5 most of the way there in one run and slightly further in the other, so we can say planning helped and can't say the boxes were what did it. The small local models did better with words in most cases.
 
 We also checked whether a drawing is a good way to hand work from a strong model to a weaker one. It depended on who caught it: Haiku 4.5 did 7 points better from the drawing than from the written plan, and qwen3-coder did 3 points worse.
 
-**What we learned:** the models outgrew the crutch. What they still can't do is look at the result. So the pitch flipped, from "draw before you build" to "look at what you built."
+#### So is Haiku 5.5 already doing this in its head?
+
+Maybe! We can't fucking see it, so who knows?!
+
+It fits. The older model got better when it planned the layout first, the new one gets there without being asked, and it did hidden thinking on 41 of the 48 builds we checked. Something is happening in there. It could be sketching little boxes. The three summaries we got to read were words and sums, but a summary isn't the thinking. And the seven builds where it didn't think at all all scored 100, so it can also do it cold, at least on some layouts.
+
+If you work somewhere that can read the raw thinking, please go look and tell us. We'd love to know if it's drawing.
+
+**What we learned:** the models may have outgrown the crutch, or swallowed it. What they still can't do is look at the result. So the pitch flipped, from "draw before you build" to "look at what you built."
 
 ### A drawing makes a good memory
 
@@ -79,8 +89,6 @@ The first version of the reuse hooks was supposed to cut duplicate components. O
 **We lost a whole run.** Forty-eight finished runs of the atlas test were in a temp folder when the machine went down. Before the crash the model had been using the map in 18 of 24 runs, and we'd seen no sign it made the work more complete. Runs get copied out as they finish now.
 
 **We graded a right answer wrong.** In the memory store, some commits had been saved in two repos. The model named both and we marked it wrong until we read the misses. The club had a sentence of ours that could be read two ways, and the model read it the other way. Read the misses before you believe the score.
-
-**We can't see inside.** Haiku 5.5 thinks before most builds and doesn't show it. It might be drawing in its head. The few summaries we could read were words and arithmetic, and the seven builds where it didn't think at all still scored 100, but that doesn't rule it out.
 
 ## What we haven't tested
 

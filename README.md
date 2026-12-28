@@ -64,7 +64,7 @@ Ophanic started as "models think better when they draw the layout first." We spe
 
 | We thought | What happened | What we changed |
 |---|---|---|
-| Drawing first makes a model build better pages. | Haiku 5.5 was already near perfect without it. For older and smaller models, a written plan did about as well or better. | The pitch. Ophanic is for looking at what got built. |
+| Drawing first makes a model build better pages. | Haiku 5.5 was already near perfect without it. It did help the older Haiku on odd layouts (81 to 93), but a written plan helped too. Haiku 5.5 might be drawing in its head already. We can't see its thinking, so who knows?! | The pitch. Ophanic is for looking at what got built. |
 | A drawing makes a good memory. | It lost to plain notes, 82 to 99, when it was the model's only memory. An index drawn as a map sent people to the right place 68% of the time, a table of contents 79%. | Keep memory as a plain list. A drawing is a view of it. |
 | Our plugin would cut duplicate components. | The first version left more of them than no plugin at all. | We rebuilt when it wakes up and what it shows. The next version left about a third fewer. |
 
