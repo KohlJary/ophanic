@@ -25,6 +25,11 @@ Outline format (indentation is containment, two spaces or a tab per level):
 A name that starts lowercase or is in quotes is plain text, not a ◆component.
 `row` on its own (no name) is an unnamed row. Children stack top to bottom
 unless their parent says `row`. Boxes in a row are stretched to one height.
+
+`Name >` (or `Name ▸`) means Name has a drawing of its own: it's drawn here
+as one collapsed box, `◆Name ▸`, and its indented children are its own
+drawing's content (`render_split` writes them to Name.oph). Big outlines
+become an overview plus one file per busy region, linked by name.
 """
 from __future__ import annotations
 
@@ -35,6 +40,9 @@ from dataclasses import dataclass, field
 DEFAULT_WIDTH = 100
 MIN_INNER = 4
 WARNINGS: list[str] = []
+# When True, a label too long for its box is a DrawError instead of being
+# broken mid-word (zoom widens the drawing and tries again)
+STRICT_LABELS = False
 
 
 class DrawError(ValueError):
@@ -50,6 +58,9 @@ class Node:
     text: list[str] = field(default_factory=list)
     children: list["Node"] = field(default_factory=list)
     line: int = 0
+    after: list[str] = field(default_factory=list)  # text lines below the children
+    zoom: bool = False   # `Name >`: has its own drawing; drawn collapsed
+    frame: bool = True   # False: no box of its own (a grouping the parser infers)
 
 
 @dataclass
@@ -123,7 +134,13 @@ def parse_outline(src: str) -> tuple[str | None, list[Breakpoint]]:
             else:
                 node.name = name
                 node.component = name[:1].isupper()
+        if node.name and node.name[-1:] in (">", "▸") and len(node.name) > 1:
+            node.name, node.zoom = node.name[:-1], True
+            node.component = node.name[:1].isupper()
         for tok in rest:
+            if tok in (">", "▸"):
+                node.zoom = True
+                continue
             if tok == "row":
                 node.row = True
             elif re.fullmatch(r"\d+(\.\d+)?", tok):
@@ -156,7 +173,8 @@ def parse_outline(src: str) -> tuple[str | None, list[Breakpoint]]:
 def _label(node: Node) -> str | None:
     if node.name is None:
         return None
-    return f"◆{node.name}" if node.component else node.name
+    label = f"◆{node.name}" if node.component else node.name
+    return f"{label} ▸" if node.zoom else label
 
 
 def _split(total: int, weights: list[float]) -> list[int]:
@@ -169,6 +187,8 @@ def _split(total: int, weights: list[float]) -> list[int]:
 
 
 def render_box(node: Node, width: int) -> list[str]:
+    if not node.frame:
+        return _render_children(node, width) or [" " * width]
     inner = width - 2
     if inner < MIN_INNER:
         raise DrawError(f"line {node.line}: no room for {_label(node) or 'this box'} "
@@ -178,28 +198,54 @@ def render_box(node: Node, width: int) -> list[str]:
     label = _label(node)
     lines: list[str] = []
     if label:
+        if STRICT_LABELS and len(label.split(" ")[0]) > content_w:
+            raise DrawError(f"line {node.line}: no room for {label} ({width} characters)")
         lines += textwrap.wrap(label, content_w) or [label[:content_w]]
     for t in node.text:
         lines += textwrap.wrap(t, content_w) or [""]
     for ln in lines:
         body.append(" " + ln.ljust(content_w) + " ")
-    if node.children:
-        if node.row:
-            for line in _wrap_row(node, content_w):
-                n = len(line)
-                widths = _split(content_w - (n - 1), [c.weight for c in line])
-                boxes = [render_box(c, w) for c, w in zip(line, widths)]
-                h = max(len(b) for b in boxes)
-                boxes = [_stretch(b, h) for b in boxes]
-                for i in range(h):
-                    body.append(" " + " ".join(b[i] for b in boxes).ljust(content_w) + " ")
-        else:
-            for c in node.children:
-                for ln in render_box(c, content_w):
-                    body.append(" " + ln + " ")
+    if not node.zoom:  # a `Name >` box is drawn collapsed; its children are its own file
+        body += [" " + ln + " " for ln in _render_children(node, content_w)]
+        for t in node.after:
+            body += [" " + ln.ljust(content_w) + " " for ln in textwrap.wrap(t, content_w) or [""]]
     if not body:
         body.append(" " * inner)
     return ["┌" + "─" * inner + "┐"] + ["│" + ln + "│" for ln in body] + ["└" + "─" * inner + "┘"]
+
+
+def _render_children(node: Node, content_w: int) -> list[str]:
+    """A box's children, as lines exactly content_w wide."""
+    out: list[str] = []
+    if not node.children:
+        return out
+    if node.row:
+        for line in _wrap_row(node, content_w):
+            n = len(line)
+            widths = _fit(_split(content_w - (n - 1), [c.weight for c in line]),
+                          [_min_width(c) for c in line])
+            boxes = [render_box(c, w) for c, w in zip(line, widths)]
+            h = max(len(b) for b in boxes)
+            boxes = [_stretch(b, h, c.frame) for b, c in zip(boxes, line)]
+            for i in range(h):
+                out.append(" ".join(b[i] for b in boxes).ljust(content_w))
+    else:
+        for c in node.children:
+            out += render_box(c, content_w)
+    return out
+
+
+def _fit(widths: list[int], mins: list[int]) -> list[int]:
+    """Widths raised to each box's minimum where the total allows, taking the
+    characters from the boxes with room to spare (widest first)."""
+    total = sum(widths)
+    if sum(mins) > total or all(w >= m for w, m in zip(widths, mins)):
+        return widths
+    out = [max(w, m) for w, m in zip(widths, mins)]
+    while sum(out) > total:
+        i = max(range(len(out)), key=lambda k: out[k] - mins[k])
+        out[i] -= 1
+    return out
 
 
 def _min_width(node: Node) -> int:
@@ -234,17 +280,17 @@ def _wrap_row(node: Node, width: int) -> list[list[Node]]:
     return lines
 
 
-def _stretch(box: list[str], height: int) -> list[str]:
+def _stretch(box: list[str], height: int, frame: bool = True) -> list[str]:
     if len(box) >= height:
         return box
     w = len(box[0])
+    if not frame:
+        return box + [" " * w] * (height - len(box))
     filler = "│" + " " * (w - 2) + "│"
     return box[:-1] + [filler] * (height - len(box)) + box[-1:]
 
 
-def render(src: str) -> str:
-    WARNINGS.clear()
-    title, bps = parse_outline(src)
+def _render_bps(title: str | None, bps: list[Breakpoint]) -> str:
     out: list[str] = []
     if title:
         out += [f"# {title}", ""]
@@ -260,12 +306,82 @@ def render(src: str) -> str:
     return "\n".join(out).rstrip() + "\n"
 
 
+def _zoomed(nodes: list[Node]):
+    """Every `Name >` node under nodes (and under those), outermost first."""
+    for n in nodes:
+        if n.zoom:
+            yield n
+        yield from _zoomed(n.children)
+
+
+def render(src: str) -> str:
+    WARNINGS.clear()
+    title, bps = parse_outline(src)
+    for bp in bps:
+        for n in _zoomed(bp.roots):
+            if n.children:
+                WARNINGS.append(
+                    f"line {n.line}: the boxes under {_label(n)} aren't drawn here (it has its own "
+                    f"drawing); `ophanic draw --split DIR` writes them to {n.name}.oph")
+    return _render_bps(title, bps)
+
+
+def render_split(src: str, stem: str | None = None) -> dict[str, str]:
+    """The outline as linked files: {filename: drawing}.
+
+    The first entry is the parent, every `Name >` box collapsed; then one
+    Name.oph per `Name >` box with indented children, drawn from those
+    children at the same breakpoints and widths. Splits nest: a `Name >`
+    inside a split-out box gets its own file too.
+    """
+    WARNINGS.clear()
+    title, bps = parse_outline(src)
+    parts: dict[str, list[Breakpoint]] = {}
+    childless: dict[str, Node] = {}
+    for bp in bps:
+        seen: set[str] = set()
+        for n in _zoomed(bp.roots):
+            if not n.children:
+                childless.setdefault(n.name or "", n)
+                continue
+            if n.name in seen:
+                WARNINGS.append(f"line {n.line}: {_label(n)} is split out twice in @{bp.name}; "
+                                f"the first one's children make {n.name}.oph")
+                continue
+            seen.add(n.name)
+            root = Node(name=n.name, component=n.component, row=n.row, text=list(n.text),
+                        children=n.children, line=n.line)
+            parts.setdefault(n.name, []).append(Breakpoint(bp.name, bp.width, [root]))
+    for name, n in childless.items():
+        if name not in parts:
+            WARNINGS.append(f"line {n.line}: {_label(n)} has nothing under it to split out; "
+                            f"draw {name}.oph yourself (`ophanic check` flags it until then)")
+    stem = stem or (re.sub(r"[^\w-]+", "-", title).strip("-").lower() if title else "overview")
+    files = {f"{stem}.oph": _render_bps(title, bps)}
+    for name, parts_bps in parts.items():
+        files[f"{name}.oph"] = _render_bps(name, parts_bps)
+    return files
+
+
+def _check(text: str) -> None:
+    from .parser import parse
+    doc = parse(text)
+    if not doc.breakpoints:
+        raise DrawError("rendered drawing didn't parse into any breakpoint (this is a bug in draw)")
+
+
 def draw(src: str, check: bool = True) -> str:
     """Render an outline to an Ophanic drawing; with check, prove it parses."""
     text = render(src)
     if check:
-        from .parser import parse
-        doc = parse(text)
-        if not doc.breakpoints:
-            raise DrawError("rendered drawing didn't parse into any breakpoint (this is a bug in draw)")
+        _check(text)
     return text
+
+
+def draw_split(src: str, stem: str | None = None, check: bool = True) -> dict[str, str]:
+    """render_split, with every file proven to parse."""
+    files = render_split(src, stem)
+    if check:
+        for text in files.values():
+            _check(text)
+    return files

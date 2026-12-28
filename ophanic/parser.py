@@ -7,6 +7,7 @@ from pathlib import Path
 from .models import (
     BreakpointLayout,
     ComponentDefinition,
+    DetailView,
     LayoutNode,
     NodeType,
     OphanicDocument,
@@ -278,6 +279,20 @@ def parse(text: str) -> OphanicDocument:
 
         if component.states:
             doc.components.append(component)
+
+    # Detail views (@detail:Name) go under the component they zoom into
+    for detail in segments.details:
+        root = parse_diagram(detail.diagram, doc.tokens)
+        if root is None:
+            continue
+        component = next((c for c in doc.components if c.name == detail.name), None)
+        if component is None:
+            component = ComponentDefinition(name=detail.name)
+            doc.components.append(component)
+        component.details.append(DetailView(
+            name=detail.name, root=root,
+            annotations=dict(detail.annotations), within=detail.within,
+        ))
 
     # Parse tables (as separate breakpoints with table layouts)
     for table_section in segments.tables:

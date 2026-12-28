@@ -47,6 +47,10 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Validate without producing output",
     )
+    parse_cmd.add_argument(
+        "--expand", nargs="?", type=int, const=-1, default=None, metavar="DEPTH",
+        help="Inline each ◆Name's own drawing into the tree, DEPTH references deep (default: all)",
+    )
     _library_args(parse_cmd)
 
     # generate command
@@ -217,6 +221,8 @@ def build_parser() -> argparse.ArgumentParser:
     draw_cmd.add_argument("file", nargs="?", type=Path, help="Outline file (default: stdin)")
     draw_cmd.add_argument("-o", "--output", type=Path, help="Output .oph file (default: stdout)")
     draw_cmd.add_argument("--no-check", action="store_true", help="Skip the parse check")
+    draw_cmd.add_argument("--split", type=Path, metavar="DIR",
+                          help="Write the drawing plus one Name.oph per `Name >` box into DIR")
     _library_args(draw_cmd)
 
     lib_cmd = subparsers.add_parser(
@@ -256,6 +262,18 @@ def build_parser() -> argparse.ArgumentParser:
     check_cmd.add_argument("--strict", action="store_true", help="Exit 1 when any ◆Name isn't in the library")
     check_cmd.add_argument("--json", action="store_true", help="The result as JSON")
 
+    # zoom: nesting (component references, @detail views)
+    zoom_cmd = subparsers.add_parser(
+        "zoom",
+        help="Overview of a drawing with nested regions collapsed, or the drawing of one ◆Name",
+    )
+    zoom_cmd.add_argument("file", type=Path, help="Path to .oph file")
+    zoom_cmd.add_argument("name", nargs="?", help="Component to open (default: the overview)")
+    zoom_cmd.add_argument("--depth", type=int, default=None,
+                          help="Levels to open below it (default: overview 0, a ◆Name as drawn)")
+    zoom_cmd.add_argument("-b", "--breakpoint", help="Only this breakpoint")
+    _library_args(zoom_cmd)
+
     hook_cmd = subparsers.add_parser("hook", help=argparse.SUPPRESS)
     hook_cmd.add_argument("event", choices=["prompt", "post"])
     return parser
@@ -288,6 +306,8 @@ def main(args: list[str] | None = None) -> int:
         return _handle_check(parsed)
     if parsed.command == "hook":
         return _handle_hook(parsed)
+    if parsed.command == "zoom":
+        return _handle_zoom(parsed)
 
     return 0
 
@@ -300,6 +320,7 @@ def _handle_parse(args: argparse.Namespace) -> int:
         if lib is not None:
             from .library import mark_refs
             mark_refs(document, lib)
+        _nest_parse(args, document, lib)
 
         if args.validate_only:
             print(f"Valid: {args.file}")
@@ -583,6 +604,8 @@ def _handle_tokens(args: argparse.Namespace) -> int:
 
 def _handle_draw(args) -> int:
     from .draw import WARNINGS, DrawError, draw
+    if args.split:
+        return _draw_split(args)
     try:
         src = args.file.read_text() if args.file else sys.stdin.read()
         out = draw(src, check=not args.no_check)
@@ -699,6 +722,7 @@ def _handle_check(args) -> int:
         print(f"Error: {e}", file=sys.stderr)
         return 1
     lib = _find_lib(args, args.file)
+    unresolved = _nest_check(args, doc, lib)
     if lib is None:
         print("No component library found. Index this project first: `ophanic library` "
               "(or /ophanic:library in Claude Code).", file=sys.stderr)
@@ -709,6 +733,7 @@ def _handle_check(args) -> int:
             "reused": result.reused, "declared": result.declared,
             "missing": [{"name": n, "suggestions": [{"name": c.name, "path": c.path, "score": round(sc, 2)}
                                                     for c, sc, _ in sugg]} for n, sugg in result.missing],
+            **({"unresolved": unresolved} if unresolved else {}),
         }, indent=1, ensure_ascii=False))
     else:
         total = len(result.reused) + len(result.missing) + len(result.declared)
@@ -716,7 +741,71 @@ def _handle_check(args) -> int:
               f"{len(result.missing)} not, {len(result.declared)} new by design")
         for line in result.lines(lib):
             print(line)
-    return 1 if (args.strict and result.missing) else 0
+    return 1 if (args.strict and (result.missing or unresolved)) else 0
+
+
+# ---- nesting: component references, @detail views, zoom ----------------------
+
+def _nest_parse(args, document, lib) -> None:
+    """parse: mark ◆Names that have drawings of their own; --expand inlines them."""
+    from .nest import Resolver, expand, mark_drawings
+    resolver = Resolver.for_library(lib)
+    mark_drawings(document, args.file, resolver)
+    if args.expand is not None:
+        depth = None if args.expand < 0 else args.expand
+        for cycle in expand(document, args.file, resolver, depth):
+            print(f"parse: cycle, not expanded: {cycle}", file=sys.stderr)
+
+
+def _nest_check(args, doc, lib) -> list[str]:
+    """check: `◆Name ▸` says Name has its own drawing; flag the ones not found.
+    Prints them unless --json (then they go in the JSON)."""
+    from .nest import Resolver, mark_drawings
+    names: list[str] = []
+    for node in mark_drawings(doc, args.file, Resolver.for_library(lib)):
+        if node.name not in names:
+            names.append(node.name)
+    if names and not args.json:
+        for n in names:
+            print(f"  ◆{n} ▸: has no drawing of its own (no {n}.oph next to it or in layouts/, "
+                  f"no ## ◆{n} section here or in library.oph)")
+    return names
+
+
+def _handle_zoom(args) -> int:
+    from .nest import Resolver, zoom
+    try:
+        resolver = Resolver.for_library(_find_lib(args, args.file))
+        print(zoom(args.file, args.name, args.depth, args.breakpoint, resolver), end="")
+    except FileNotFoundError:
+        print(f"Error: File not found: {args.file}", file=sys.stderr)
+        return 1
+    except (ValueError, OphanicError) as e:  # ZoomError and DrawError are ValueErrors
+        print(f"zoom: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _draw_split(args) -> int:
+    from .draw import WARNINGS, DrawError, draw_split
+    try:
+        src = args.file.read_text() if args.file else sys.stdin.read()
+        stem = args.output.stem if args.output else (args.file.stem if args.file else None)
+        files = draw_split(src, stem, check=not args.no_check)
+    except FileNotFoundError:
+        print(f"File not found: {args.file}", file=sys.stderr)
+        return 1
+    except DrawError as e:
+        print(f"draw: {e}", file=sys.stderr)
+        return 1
+    for w in WARNINGS:
+        print(f"draw: note: {w}", file=sys.stderr)
+    args.split.mkdir(parents=True, exist_ok=True)
+    for i, (name, text) in enumerate(files.items()):
+        target = args.output if (i == 0 and args.output) else args.split / name
+        target.write_text(text)
+        print(f"Written to: {target}")
+    return 0
 
 
 def _handle_hook(args) -> int:
