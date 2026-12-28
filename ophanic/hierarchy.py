@@ -222,6 +222,7 @@ def build_hierarchy(boxes: list[DetectedBox]) -> LayoutNode | None:
         node = LayoutNode(
             type=node_type,
             name=name,
+            component=node_type == NodeType.COMPONENT_REF,
             source_bounds=box.bounds,
             raw_style=raw_style,
             style_row=style_row,
@@ -266,6 +267,7 @@ def _container_own_text(node: LayoutNode, box: DetectedBox) -> None:
     like `◆Card  pad:$space-3`); text inside the children is theirs.
     """
     node.name = None
+    node.component = False
     node.raw_style = []
     node.style_row = None
     child_rows: set[int] = set()
@@ -283,7 +285,8 @@ def _container_own_text(node: LayoutNode, box: DetectedBox) -> None:
         node.raw_style = pairs
         node.style_row = box.bounds.top + 1 + idx
     if text:
-        _, node.name = classify_content(text)
+        kind, node.name = classify_content(text)
+        node.component = kind == NodeType.COMPONENT_REF
 
 
 def _finalize_node(

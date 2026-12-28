@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal
 
 import json
+import os
+import re
 
 from ..models import (
     Direction,
@@ -35,6 +38,12 @@ class ReactOptions:
     # with the vars in tokens.css; "tailwind" gives classes (p-space-3,
     # bg-surface) with the theme from to_tailwind_config.
     token_mode: Literal["css", "tailwind"] = "css"
+    # A component library (ophanic.library.Library): ◆Names it has are
+    # imported from their files instead of scaffolded. Import paths are
+    # relative to import_base (the output file's directory), else the
+    # project root.
+    library: Any = None
+    import_base: Path | None = None
 
 
 def generate_tokens_css(doc: OphanicDocument) -> str | None:
@@ -143,11 +152,36 @@ class ReactGenerator:
         parts: list[str] = []
         self.tokens = doc.tokens
 
+        lib = self.options.library
+        self.library_names: set[str] = set()
+        library_imports: list[str] = []
+        unknown: list[str] = []
+        if lib is not None:
+            from ..library.core import doc_component_names, mark_refs
+            mark_refs(doc, lib)
+            defined = {c.name for c in doc.components}
+            for name in doc_component_names(doc) + [c.name for c in doc.components]:
+                comp = lib.get(name)
+                if comp is not None and name not in self.library_names:
+                    self.library_names.add(name)
+                    library_imports.append(self._import_line(comp, lib))
+                elif comp is None and name not in defined and name not in unknown:
+                    unknown.append(name)
+
         # Imports
         if self.options.include_imports:
             parts.append("import React from 'react';")
             if doc.tokens and self.options.token_mode == "css":
                 parts.append("import './tokens.css';")
+            if library_imports:
+                if self.options.import_base is None:
+                    parts.append("// Reused from the component library (paths from the project root; "
+                                 "adjust to where this file lives):")
+                else:
+                    parts.append("// Reused from the component library:")
+                parts.extend(library_imports)
+            for name in unknown:
+                parts.append(f"// ◆{name} isn't in the component library: build it, or swap in one that is.")
             parts.append("")
 
         # Main component (from first/primary breakpoint)
@@ -162,9 +196,12 @@ class ReactGenerator:
             parts.append("")
             parts.append(self._generate_component(bp_name, bp))
 
-        # Component definitions
+        # Component definitions (not for ones the codebase already has)
         for comp in doc.components:
             parts.append("")
+            if comp.name in self.library_names:
+                parts.append(f"// ◆{comp.name} already exists; imported above, not scaffolded.")
+                continue
             parts.append(self._generate_component_def(comp.name, comp.states.get("default")))
 
         # Export
@@ -174,6 +211,27 @@ class ReactGenerator:
             parts.append(f"export default {main_name};")
 
         return "\n".join(parts)
+
+    def _import_line(self, comp: Any, lib: Any) -> str:
+        target = re.sub(r"\.[jt]sx?$", "", comp.path)
+        if target.endswith("/index"):
+            target = target[: -len("/index")]
+        if self.options.import_base is not None:
+            spec = os.path.relpath(Path(lib.root) / target, Path(self.options.import_base).resolve())
+            spec = Path(spec).as_posix()
+        else:
+            spec = target
+        if not spec.startswith("."):
+            spec = "./" + spec
+        name = self._to_component_name(comp.name)
+        if comp.export == "default":
+            return f"import {name} from '{spec}';"
+        return f"import {{ {name} }} from '{spec}';"
+
+    def _library_wrap(self, node: LayoutNode, inner: str, indent: str) -> str:
+        """A library component drawn with children: the children go inside it."""
+        name = self._to_component_name(node.name or "")
+        return f"{indent}<{name}>\n{inner}\n{indent}</{name}>"
 
     def _generate_component(self, name: str, bp: BreakpointLayout) -> str:
         """Generate a React component from a breakpoint layout."""
@@ -239,6 +297,8 @@ class ReactGenerator:
             for child in node.children
         )
 
+        if node.ref and node.ref.get("library"):
+            return self._library_wrap(node, children_jsx, indent)
         return f"{indent}<div{class_str}>\n{children_jsx}\n{indent}</div>"
 
     def _generate_child_jsx(
@@ -280,6 +340,9 @@ class ReactGenerator:
             for child in node.children
         )
 
+        if node.ref and node.ref.get("library"):
+            wrapped = self._library_wrap(node, children_jsx, indent + self.indent_str)
+            return f"{indent}<div{class_str}>\n{wrapped}\n{indent}</div>"
         return f"{indent}<div{class_str}>\n{children_jsx}\n{indent}</div>"
 
     def _token_attrs(self, node: LayoutNode) -> tuple[str, str]:

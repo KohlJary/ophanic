@@ -173,11 +173,19 @@ class LayoutNode:
         default_factory=list, repr=False, compare=False
     )
     style_row: int | None = field(default=None, repr=False, compare=False)
+    # True when the name was written as ◆Name (a container keeps its ◆ here,
+    # since its type says container)
+    component: bool = field(default=False, repr=False, compare=False)
+    # Set when ◆Name is a component the codebase already has (the library):
+    # {"library": True, "path": "src/components/X.tsx", "export": "named"}
+    ref: dict[str, Any] | None = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
         result: dict[str, Any] = {"type": self.type.value}
         if self.name:
             result["name"] = self.name
+        if self.ref:
+            result["ref"] = dict(self.ref)
         if self.style:
             result["style"] = dict(self.style)
         if self.direction:
