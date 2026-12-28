@@ -104,6 +104,18 @@ def classify_content(content: str) -> tuple[NodeType, str | None]:
     return (NodeType.CONTAINER, None)
 
 
+def _encloses(outer: BoundingBox, inner: BoundingBox) -> bool:
+    """Containment that allows shared walls: a grid cell sits inside its
+    frame even though it borrows the frame's edges."""
+    return (
+        outer != inner
+        and outer.top <= inner.top
+        and outer.left <= inner.left
+        and outer.bottom >= inner.bottom
+        and outer.right >= inner.right
+    )
+
+
 def find_parent(
     box: DetectedBox,
     all_boxes: list[DetectedBox],
@@ -117,7 +129,7 @@ def find_parent(
             continue
         if id(other) not in box_to_node:
             continue
-        if other.bounds.contains(box.bounds):
+        if _encloses(other.bounds, box.bounds):
             candidates.append(other)
 
     if not candidates:
@@ -290,66 +302,86 @@ def _finalize_node(
     else:
         node.name = None
 
-    # Infer direction from child arrangement (implicit rows from
-    # _group_rows already have theirs)
+    # Guillotine-cut the children into nested rows and columns (implicit
+    # containers from _partition already have their direction)
     if node.direction is None:
-        node.direction = infer_direction(node.children)
+        node.direction, node.children = _partition(node.children)
 
     # Sort children by position
     node.children = sort_children(node.children, node.direction)
-
-    # A column whose children sit side by side in places (e.g. sidebar +
-    # content under a header) gets each such band wrapped in an implicit row
-    if node.direction == Direction.COLUMN:
-        node.children = _group_rows(node.children)
 
     # Recurse
     for child in node.children:
         _finalize_node(child, node_to_box)
 
 
-def _group_rows(children: list[LayoutNode]) -> list[LayoutNode]:
-    """Wrap horizontally-adjacent children of a column into implicit rows.
+def _bands(children: list[LayoutNode], axis: str) -> list[list[LayoutNode]]:
+    """Split children into bands along an axis.
 
-    Children (already sorted top-to-bottom) are split into bands of
-    vertically-overlapping boxes. A band with one child stays as-is; a band
-    with several becomes a ROW container whose bounds span the band.
+    axis "rows": bands of vertically-overlapping children, top to bottom.
+    axis "cols": bands of horizontally-overlapping children, left to right.
+    Children that only touch (a shared wall) fall in different bands.
     """
+    if axis == "rows":
+        lo, hi = (lambda b: b.top), (lambda b: b.bottom)
+    else:
+        lo, hi = (lambda b: b.left), (lambda b: b.right)
+    ordered = sorted(children, key=lambda c: lo(c.source_bounds))
     bands: list[list[LayoutNode]] = []
-    band_bottom = -1
-    for child in children:
+    edge = None
+    for child in ordered:
         b = child.source_bounds
-        if b is None:
-            bands.append([child])
-            band_bottom = -1
-            continue
-        if bands and band_bottom > b.top:
+        if bands and edge > lo(b):
             bands[-1].append(child)
-            band_bottom = max(band_bottom, b.bottom)
+            edge = max(edge, hi(b))
         else:
             bands.append([child])
-            band_bottom = b.bottom
+            edge = hi(b)
+    return bands
 
-    if len(bands) == 1:
-        # Everything overlaps (transitively): nothing to split, leave as-is
-        return children
 
-    grouped: list[LayoutNode] = []
-    for band in bands:
-        if len(band) == 1:
-            grouped.append(band[0])
-            continue
-        bounds = [c.source_bounds for c in band]
-        row = LayoutNode(
-            type=NodeType.CONTAINER,
-            direction=Direction.ROW,
-            children=sort_children(band, Direction.ROW),
-            source_bounds=BoundingBox(
-                top=min(x.top for x in bounds),
-                left=min(x.left for x in bounds),
-                bottom=max(x.bottom for x in bounds),
-                right=max(x.right for x in bounds),
-            ),
-        )
-        grouped.append(row)
-    return grouped
+def _wrap(band: list[LayoutNode]) -> LayoutNode:
+    """One band of a split: the child itself, or an implicit container."""
+    if len(band) == 1:
+        return band[0]
+    direction, children = _partition(band)
+    bounds = [c.source_bounds for c in band]
+    return LayoutNode(
+        type=NodeType.CONTAINER,
+        direction=direction,
+        children=children,
+        source_bounds=BoundingBox(
+            top=min(x.top for x in bounds),
+            left=min(x.left for x in bounds),
+            bottom=max(x.bottom for x in bounds),
+            right=max(x.right for x in bounds),
+        ),
+    )
+
+
+def _partition(children: list[LayoutNode]) -> tuple[Direction, list[LayoutNode]]:
+    """Guillotine-cut children into nested rows and columns.
+
+    First try horizontal cuts (a column of bands); if everything overlaps
+    vertically, try vertical cuts (a row of bands). Each band with several
+    children is cut again and becomes an implicit container. This is what
+    turns a shared-wall grid (flat cells inside one frame) into a tree:
+    sidebar | (main over (a | b)) comes out as ROW[sidebar, COLUMN[main,
+    ROW[a, b]]].
+
+    Children that can't be cut either way (overlapping boxes) stay flat.
+    """
+    if len(children) < 2 or any(c.source_bounds is None for c in children):
+        direction = infer_direction(children)
+        return direction, sort_children(children, direction)
+
+    rows = _bands(children, "rows")
+    if len(rows) > 1:
+        return Direction.COLUMN, [_wrap(band) for band in rows]
+
+    cols = _bands(children, "cols")
+    if len(cols) > 1:
+        return Direction.ROW, [_wrap(band) for band in cols]
+
+    direction = infer_direction(children)
+    return direction, sort_children(children, direction)
