@@ -256,8 +256,12 @@ def build_parser() -> argparse.ArgumentParser:
     check_cmd.add_argument("--strict", action="store_true", help="Exit 1 when any ◆Name isn't in the library")
     check_cmd.add_argument("--json", action="store_true", help="The result as JSON")
 
+    # atlas (ophanic/atlas/cli.py)
+    from .atlas.cli import add_parsers as _atlas_parsers
+    _atlas_parsers(subparsers)
+
     hook_cmd = subparsers.add_parser("hook", help=argparse.SUPPRESS)
-    hook_cmd.add_argument("event", choices=["prompt", "post"])
+    hook_cmd.add_argument("event", choices=["prompt", "post", "pre", "session", "atlas"])
     return parser
 
 
@@ -286,6 +290,9 @@ def main(args: list[str] | None = None) -> int:
         return _handle_library(parsed)
     if parsed.command == "check":
         return _handle_check(parsed)
+    if parsed.command in ("atlas", "query"):
+        from .atlas import cli as atlas_cli
+        return atlas_cli.handle(parsed) if parsed.command == "atlas" else atlas_cli.handle_query(parsed)
     if parsed.command == "hook":
         return _handle_hook(parsed)
 
@@ -729,7 +736,10 @@ def _handle_hook(args) -> int:
         return 0
     try:
         from .library import auto
-        if args.event == "prompt":
+        if args.event in ("pre", "session", "atlas"):
+            from .atlas import hooks as atlas_hooks
+            out = atlas_hooks.context(args.event, data)
+        elif args.event == "prompt":
             out = auto.prompt_context(Path(data.get("cwd") or Path.cwd()), data.get("session_id", ""))
         else:
             ti = data.get("tool_input") or {}

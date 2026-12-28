@@ -1,0 +1,4 @@
+.app { display: flex; }
+.send-btn { color: blue; }
+.danger { color: red; }
+.unused-class { color: green; }
