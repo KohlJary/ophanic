@@ -7,12 +7,7 @@ from dataclasses import dataclass
 
 from .models import BoundingBox
 
-# Character sets for box detection
-TOP_LEFT_CORNERS = set("┌├")  # Can start a box
-TOP_RIGHT_CORNERS = set("┐┬┤")  # Can end top edge
-BOTTOM_LEFT_CORNERS = set("└├")  # Can end left edge
-BOTTOM_RIGHT_CORNERS = set("┘┴┤")  # Can close a box
-HORIZONTAL = set("─┬┴┼")
+# Vertical wall characters, for content stripping and the right-edge check
 VERTICAL = set("│├┤┼")
 
 # Placeholder occupying the second display column of a wide character
@@ -52,58 +47,6 @@ def char_at(lines: list[str], row: int, col: int) -> str:
     if col < 0 or col >= len(line):
         return ""
     return line[col]
-
-
-def trace_horizontal_right(lines: list[str], row: int, start_col: int) -> int | None:
-    """Follow horizontal edge right until we find a corner.
-
-    Returns the column of the closing corner, or None if not found.
-    """
-    col = start_col + 1
-    max_col = len(lines[row]) if row < len(lines) else 0
-
-    while col < max_col:
-        char = lines[row][col]
-        if char in TOP_RIGHT_CORNERS:
-            return col
-        if char in HORIZONTAL or char in TOP_LEFT_CORNERS:
-            col += 1
-        else:
-            # Not a valid box edge character
-            break
-
-    return None
-
-
-def trace_vertical_down(lines: list[str], start_row: int, col: int) -> int | None:
-    """Follow vertical edge down until we find a corner.
-
-    Returns the row of the closing corner, or None if not found.
-    """
-    row = start_row + 1
-
-    while row < len(lines):
-        char = char_at(lines, row, col)
-        if char in BOTTOM_LEFT_CORNERS:
-            return row
-        if char in VERTICAL:
-            row += 1
-        else:
-            break
-
-    return None
-
-
-def verify_bottom_edge(lines: list[str], row: int, left_col: int, right_col: int) -> bool:
-    """Verify that a valid bottom edge exists between corners."""
-    for col in range(left_col + 1, right_col):
-        char = char_at(lines, row, col)
-        if char not in HORIZONTAL and char not in BOTTOM_LEFT_CORNERS:
-            return False
-
-    # Check bottom-right corner
-    char = char_at(lines, row, right_col)
-    return char in BOTTOM_RIGHT_CORNERS
 
 
 def verify_right_edge(lines: list[str], top_row: int, bottom_row: int, col: int) -> bool:
@@ -172,59 +115,143 @@ def extract_content(lines: list[str], bounds: BoundingBox) -> tuple[str, list[st
     return full_content, content_lines
 
 
+# Which way each wall character's arms point. A shared-wall grid is built
+# from T-junctions and crosses, so cells are traced by arms, not by glyph.
+ARMS_DOWN = set("┌┐┬├┤┼")
+ARMS_UP = set("└┘┴├┤┼")
+ARMS_RIGHT = set("┌└├┬┴┼")
+ARMS_LEFT = set("┐┘┤┬┴┼")
+CELL_TOP_LEFT = ARMS_DOWN & ARMS_RIGHT  # ┌ ├ ┬ ┼
+CELL_TOP_RIGHT = ARMS_DOWN & ARMS_LEFT  # ┐ ┤ ┬ ┼
+CELL_BOTTOM_LEFT = ARMS_UP & ARMS_RIGHT  # └ ├ ┴ ┼
+CELL_BOTTOM_RIGHT = ARMS_UP & ARMS_LEFT  # ┘ ┤ ┴ ┼
+H_WALL = set("─") | (ARMS_LEFT & ARMS_RIGHT)  # ─ ┬ ┴ ┼
+V_WALL = set("│") | (ARMS_UP & ARMS_DOWN)  # │ ├ ┤ ┼
+
+
+def _candidates_right(lines: list[str], row: int, col: int) -> list[int]:
+    """Columns along a top edge, left to right, where a wall drops down."""
+    found = []
+    c = col + 1
+    while True:
+        ch = char_at(lines, row, c)
+        if ch in CELL_TOP_RIGHT:
+            found.append(c)
+        elif ch not in H_WALL:
+            break
+        if ch == "┐":
+            break
+        c += 1
+    return found
+
+
+def _candidates_down(lines: list[str], row: int, col: int) -> list[int]:
+    """Rows down a left edge, top to bottom, where a wall goes right."""
+    found = []
+    r = row + 1
+    while True:
+        ch = char_at(lines, r, col)
+        if ch in CELL_BOTTOM_LEFT:
+            found.append(r)
+        elif ch not in V_WALL:
+            break
+        if ch == "└":
+            break
+        r += 1
+    return found
+
+
+def _is_cell(lines: list[str], top: int, left: int, bottom: int, right: int) -> bool:
+    """True if the bottom and right walls of this rectangle are unbroken."""
+    if char_at(lines, bottom, right) not in CELL_BOTTOM_RIGHT:
+        return False
+    if any(char_at(lines, bottom, c) not in H_WALL for c in range(left + 1, right)):
+        return False
+    return all(char_at(lines, r, right) in V_WALL for r in range(top + 1, bottom))
+
+
+def trace_cell(lines: list[str], row: int, col: int) -> BoundingBox | None:
+    """Trace the smallest closed rectangle whose top-left corner is here.
+
+    Works for plain boxes and for each cell of a shared-wall grid: the top
+    edge is followed to the first wall that drops down, the left edge to the
+    first wall that goes right. If that rectangle doesn't close (a dangling
+    divider), the next candidates are tried, smallest first.
+    """
+    rights = _candidates_right(lines, row, col)
+    if not rights:
+        return None
+    bottoms = _candidates_down(lines, row, col)
+    for right in rights:
+        for bottom in bottoms:
+            if _is_cell(lines, row, col, bottom, right):
+                return BoundingBox(top=row, left=col, bottom=bottom, right=right)
+    return None
+
+
+def trace_frame(lines: list[str], row: int, col: int) -> BoundingBox | None:
+    """Trace the outer frame of a box drawn from ┌ to ┘.
+
+    Inner dividers (┬ ┴ ├ ┤ ┼) are walked through, so a shared-wall grid
+    yields its whole outline here; its cells come from trace_cell.
+    """
+    c = col + 1
+    while char_at(lines, row, c) in H_WALL:
+        c += 1
+    if char_at(lines, row, c) != "┐":
+        return None
+    right = c
+
+    r = row + 1
+    while char_at(lines, r, col) in V_WALL:
+        r += 1
+    if char_at(lines, r, col) != "└":
+        return None
+    bottom = r
+
+    if char_at(lines, bottom, right) != "┘":
+        return None
+    if any(char_at(lines, bottom, x) not in H_WALL for x in range(col + 1, right)):
+        return None
+    # Right edge keeps the old tolerance for lines that drift (emoji width)
+    if not verify_right_edge(lines, row, bottom, right):
+        return None
+    return BoundingBox(top=row, left=col, bottom=bottom, right=right)
+
+
 def detect_boxes(lines: list[str]) -> list[DetectedBox]:
     """Detect all rectangular boxes in the diagram.
 
-    Scans for top-left corners and traces edges to find complete boxes.
+    Two passes over the same characters:
+    - frames: every box drawn from ┌ to ┘, walking through inner dividers;
+    - cells: from every corner that can start a rectangle (┌ ├ ┬ ┼), the
+      smallest closed rectangle, so each cell of a shared-wall grid is
+      its own box.
+    A plain box is both a frame and a cell; duplicates are dropped.
     Returns boxes sorted by area (largest first).
     """
-    boxes: list[DetectedBox] = []
     lines = align_wide_chars(lines)
+    seen: set[tuple[int, int, int, int]] = set()
+    boxes: list[DetectedBox] = []
+
+    def add(bounds: BoundingBox | None) -> None:
+        if bounds is None:
+            return
+        key = (bounds.top, bounds.left, bounds.bottom, bounds.right)
+        if key in seen:
+            return
+        seen.add(key)
+        content, content_lines = extract_content(lines, bounds)
+        boxes.append(DetectedBox(bounds=bounds, content=content, content_lines=content_lines))
 
     for row, line in enumerate(lines):
         for col, char in enumerate(line):
-            # Look for top-left corner
-            if char != "┌":
-                continue
+            if char == "┌":
+                add(trace_frame(lines, row, col))
+            if char in CELL_TOP_LEFT:
+                add(trace_cell(lines, row, col))
 
-            # Try to trace a complete box
-            # 1. Trace right to find top-right corner
-            right_col = trace_horizontal_right(lines, row, col)
-            if right_col is None:
-                continue
-
-            # 2. Trace down from top-left to find bottom-left corner
-            bottom_row = trace_vertical_down(lines, row, col)
-            if bottom_row is None:
-                continue
-
-            # 3. Verify bottom edge exists
-            if not verify_bottom_edge(lines, bottom_row, col, right_col):
-                continue
-
-            # 4. Verify right edge exists
-            if not verify_right_edge(lines, row, bottom_row, right_col):
-                continue
-
-            # Valid box found!
-            bounds = BoundingBox(
-                top=row,
-                left=col,
-                bottom=bottom_row,
-                right=right_col,
-            )
-
-            content, content_lines = extract_content(lines, bounds)
-
-            boxes.append(
-                DetectedBox(
-                    bounds=bounds,
-                    content=content,
-                    content_lines=content_lines,
-                )
-            )
-
-    # Sort by area (largest first) for hierarchy building
-    boxes.sort(key=lambda b: b.bounds.area, reverse=True)
+    # Sort by area (largest first) for hierarchy building; ties top-left first
+    boxes.sort(key=lambda b: (-b.bounds.area, b.bounds.top, b.bounds.left))
 
     return boxes
