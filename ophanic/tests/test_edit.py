@@ -93,3 +93,11 @@ def test_sizing_a_stacked_box_does_the_rest_and_says_so(tmp_path, capsys):
     f.write_text(SRC)
     assert main(["edit", str(f), "size Top 2; remove People"]) == 0
     assert "did nothing" in capsys.readouterr().err and "People" not in f.read_text()
+
+
+def test_size_reaches_the_unnamed_column_a_box_is_stacked_in():
+    src = "@desktop 100\nBody row\n  Queue 25\n  Chat 50\n    Log\n    Reply\n"
+    out = edit(src, ["add Filters above Queue", "size Queue 50", "remove Filters"])
+    assert "Queue 50" in out
+    # stacked in a named box: that box keeps its share, and the note says so
+    assert "Chat 50" in edit(src, ["size Log 3"])

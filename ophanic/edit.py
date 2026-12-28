@@ -10,7 +10,7 @@ rendered from the result. Nothing the command doesn't name can move.
     remove X
     swap X Y
     rename X to Y
-    size X 3               X's share of its row (for a stacked box, size the column holding it)
+    size X 3               X's share of its row (stacked in a named box: size that box)
     text X | line          replaces the text in X's box (nothing after | clears it)
     undo                   takes back the last edit
 
@@ -93,6 +93,18 @@ def _put(bp: Breakpoint, x: Node, place: str, ref: str, first: bool, main: bool)
     group.children = [x, y] if before else [y, x]
 
 
+def _in_row(bp: Breakpoint, name: str) -> Node | None:
+    """The box itself if it sits in a row, or the unnamed column it's stacked in."""
+    x, _, parent = _find(bp, name)
+    if parent and parent.row:
+        return x
+    if parent and parent.name is None:
+        for n, _, above in _walk(bp.roots, None):
+            if n is parent and above and above.row:
+                return n
+    return None
+
+
 def _new(m: re.Match) -> Node:
     raw = m["x"].lstrip("◆")
     quoted = raw.startswith('"')
@@ -172,12 +184,13 @@ def apply(bps: list[Breakpoint], command: str) -> None:
         m = re.match(r"(.+?)\s+(?:to\s+)?(\d+(?:\.\d+)?)$", rest)
         if not m or float(m[2]) <= 0:
             raise EditError(f"`{command.strip()}`: say `size X 2`, its share of its row")
-        rows = [b for b in need(m[1]) if (p := _find(b, m[1])[2]) and p.row]
+        # a stacked box can't have a share; when its column has no name of its own, that's what was meant
+        rows = [n for b in need(m[1]) if (n := _in_row(b, m[1]))]
         if not rows:
             NOTES.append(f"`{command.strip()}` did nothing: {m[1].strip()} is stacked, not in a row; "
                          "size the box in the row that holds it")
-        for b in rows:
-            _find(b, m[1])[0].weight = float(m[2])
+        for n in rows:
+            n.weight = float(m[2])
     elif verb == "text":
         name, bar, text = rest.partition("|")
         if not bar:
