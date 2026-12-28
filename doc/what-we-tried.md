@@ -2,7 +2,7 @@
 
 Ophanic started as one idea: models think better when they draw the layout first. On December 28, 2026 we spent a day trying to prove it, and it wouldn't be proved. What we got was better: a tool that lets a model see its own page, stop rebuilding components you already have, and follow a delete through your database.
 
-This is the whole list, misses included. We wrote each bet down before running it, with the result that would prove us wrong. Of twenty-one bets, two came true, and one of those was a bet that our own map *wouldn't* win. Four were flat misses. Six came out partial or unclear. The other nine couldn't tell us anything, mostly because the model was already close to perfect without help. (A twenty-second came in after we'd picked the title. The map lost that one too, as we'd bet it would.)
+This is the whole list, misses included. We wrote each bet down before running it, with the result that would prove us wrong. Of twenty-one bets, two came true, and one of those was a bet that our own map *wouldn't* win. Four were flat misses. Six came out partial or unclear. The other nine couldn't tell us anything, mostly because the model was already close to perfect without help. (Two more came in after we'd picked the title. We bet against ourselves on both, and we were right on both.)
 
 ## What's left standing
 
@@ -12,7 +12,7 @@ This is the whole list, misses included. We wrote each bet down before running i
 
 **It knows what's wired to what.** `ophanic atlas` maps a 441-file app in about five seconds with no model involved, and its table map matched all 98 foreign keys in the real database. Checking that map is how we found that deleting a file could delete its chat and leave the chat's message behind, pointing at nothing. On eight database tickets the model was already right 99.7% of the time without it. With it, the work cost 37% less. We hadn't bet on cost, so treat that as a lead until we do. We think there's more here. All our tests used an app the model could already search its way through, and the place a map should matter is a system too big or too old for that.
 
-**It changes a drawing by saying what moved.** `ophanic edit` takes `move People left of Inbox` and redraws. In a small check, a change took about 7 seconds, against 13 to 15 to change the page itself.
+**It changes a drawing by saying what moved.** `ophanic edit` takes `move People left of Inbox` and redraws. Going back and forth in boxes and then building once cost 44% less than building the page and changing it eight times. It wasn't any faster (more on that below).
 
 ## What died
 
@@ -84,6 +84,22 @@ We gave Haiku 5.5 platformer levels and asked it which coins you'd lose if a pla
 
 **What we learned:** the answers did the work, and the picture didn't. Let code figure out the hard part, then hand it over in plain words. That's a note to ourselves about the atlas, too: the drawing may be for you, and the list for the model.
 
+### Settling it in boxes first is faster
+
+It's cheaper. It isn't faster. We gave Haiku 5.5 three screens and the same eight casual change requests ("no, put the reply box back under the messages"), four times each way.
+
+| | Total time | Total cost | Layout score |
+|---|---|---|---|
+| Change the boxes, build once | 59 s | **$0.010** | 88 |
+| Build the page, then edit it | 54 s | $0.017 | 95 |
+| Save up all eight, build once | **25 s** | **$0.004** | 96 |
+
+<sub>Three of our checks turned out to punish fair answers. Without them the scores are 93, 98 and 97.</sub>
+
+Boxes were ahead on money by the second change. They lost points in two places: a misread request (a banner above the top bar, not under it), and a build that wrapped a row of four boxes into two rows. The first is the kind of thing you'd catch by looking at the drawing, and nobody was looking.
+
+**What we learned:** if you already know what you want, say it all at once. Boxes are for when you don't, and need something to point at. The run also showed `edit` refusing 27 commands, mostly for saying "Cards row" when the box was called Cards. It takes that now.
+
 ### Our first plugin made things worse
 
 The first version of the reuse hooks was supposed to cut duplicate components. Over ten tickets it left *more* of them than no plugin at all (3.5 against 2.8 per run) and cost 38% more. It only woke up when a ticket used a UI word, and none of the ten real tickets did. When it was over its size limit, it dropped the very components the ticket needed.
@@ -101,7 +117,7 @@ The first version of the reuse hooks was supposed to cut duplicate components. O
 ## What we haven't tested
 
 - Whether `see` catches problems at a useful rate, against a screenshot or just asking the model to check its work.
-- Whether settling the layout in boxes and building once beats building the page and adjusting it.
+- Whether a person who can see the boxes gets to "yeah, that" sooner, especially when they start out with no idea what they want.
 - The table map's 37% saving, on new tickets, with the bet written first.
 - Memory from real conversations, where nobody announces that anything changed.
 - Any of this with a person in the loop. The drawing's best job is letting two people point at the same box, and we have no number for that.
