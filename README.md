@@ -30,11 +30,17 @@ The model writes the tree, and Ophanic draws the boxes exact to the character an
 
 **It's a Claude Code plugin that gets used without being asked.** Most plugins sit there until you invoke them. Ophanic's hooks put "draw the structure first" in front of the model every session. Measured on Haiku: without the hook it drew on **0 of 50** structure tasks, and with it on **31–61%**. That covers UIs, and also plans, org charts, codebases and triage: anything where you have to keep track of how things relate hierarchically or spatially.
 
+**It knows what you've already built, and it reuses it.** Every codebase has three message cards because nobody remembered the first two. Ophanic indexes the UI components a project already has (name, file, props, a one-line purpose, how many places import it), puts that list in front of the model whenever a prompt is about UI, and the model draws with `◆MessageItem` instead of inventing `◆MessageCard`. When it writes a new component anyway, the plugin catches it on the spot: "◆ChatBubble (src/components/ChatBubble.tsx) looks like the same thing. Reuse it unless there's a reason." And it finds the ones already built twice: `ophanic dupes` groups the lookalikes and names the keeper (the most imported). Nobody has to know any of this exists: the plugin builds the index on its own, outside your repo, the first time a prompt touches UI. On Babelr: 159 components from 132 files, indexed in under a second.
+
+Two front doors, one implementation. Install either or both:
+
 ```
 claude plugin marketplace add KohlJary/ophanic
-claude plugin install ophanic@ophanic
-pipx install ophanic        # the CLI: draw, parse, generate React
+claude plugin install ophanic@ophanic   # the plugin: hooks, skills and /ophanic:* commands; needs only python3
+pipx install ophanic                    # the CLI: the same commands in your shell, scripts and CI
 ```
+
+The plugin carries its own copy of the tools, so it works with no pip install, and it uses the CLI instead when one at least as new is on your PATH. Every CLI command has a slash command: `ophanic library` is `/ophanic:library`, `ophanic check` is `/ophanic:check`, and so on.
 
 Also in 1.1: **design tokens** (`pad:$space-3 tone:$surface` in a box, values defined once in `@tokens`, output as CSS variables or Tailwind) and **shared-wall grids** (`├┬┼` layouts parse cell by cell).
 
@@ -172,9 +178,43 @@ ophanic figma abc123XYZ --depth 3
 ophanic figma abc123XYZ -o design.oph
 ```
 
+### Reuse what's there: `library`, `check`, `dupes`
+
+```bash
+# Index the components this project has: layouts/library.json (for tools)
+# and layouts/library.md (one line each, for people and models)
+ophanic library src/
+ophanic library src/ --drawings     # plus a tiny box per simple component (layouts/library.oph)
+
+# Which ◆Names in a drawing aren't components yet, and what you have that's close
+ophanic check layouts/chat.oph      # --strict exits 1 if any aren't in the library (for CI)
+
+# Components that look built more than once, with a suggested keeper (a report; changes nothing)
+ophanic dupes src/                  # --json for tools
+
+# Keep the index in git (layouts/) instead of a cache, so reviews see new components and dupes
+ophanic library --keep-in-repo      # writes library = "repo" to .ophanic.toml
+```
+
+With a library, `ophanic parse` marks each `◆Name` it has (`"ref": {"library": true, "path": ...}`),
+`ophanic draw` says which names were reused and which are new, and `ophanic generate` imports existing
+components from their files instead of scaffolding new ones.
+
+Indexing reads React (`.tsx`, `.jsx`, `.js`) with a small lexer, not an LLM, and skips
+`node_modules`, build output, tests and stories (`--include-tests`, `--include-stories` to keep them).
+The scanner is chosen by file extension (`ophanic/library/core.py`, `SCANNERS`), so Vue and Svelte
+can plug in later.
+
 ## Claude Code Plugin
 
-The plugin provides a `/diagram` command for generating layout diagrams from your codebase.
+Slash commands: `/ophanic:library`, `/ophanic:dupes`, `/ophanic:check`, `/ophanic:draw`,
+`/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`, `/ophanic:figma` and `/ophanic:diagram`
+(reverse). The hooks do the library work on their own: on a UI prompt they build or refresh the index
+(into `~/.cache/ophanic/`, or `layouts/` if the project keeps it there) and hand the model the list,
+led by any components that look built twice; after the model writes a `.tsx`/`.jsx` file, they check
+it against what exists.
+
+The `/diagram` command generates layout diagrams from your codebase.
 
 ### Usage
 

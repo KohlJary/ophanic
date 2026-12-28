@@ -1,26 +1,30 @@
 """Ophanic - Parse visual layout diagrams into structured IR."""
 
-from .models import (
-    Direction,
-    NodeType,
-    BoundingBox,
-    Proportion,
-    LayoutNode,
-    BreakpointLayout,
-    ComponentDefinition,
-    OphanicDocument,
-)
-from .parser import parse, parse_file
-from .errors import OphanicError, UnclosedBoxError, InvalidNestingError
-from .adapters.react import generate_react, ReactOptions
-from .adapters.react_reverse import (
-    parse_react,
-    generate_diagram,
-    react_to_ophanic,
-    ReverseOptions,
-)
+from importlib import import_module as _import_module
 
-__version__ = "0.1.0"
+# Names load on first use (PEP 562), so `import ophanic.library` from a hook
+# doesn't pay for the adapters (the Figma one pulls in urllib).
+_LAZY = {
+    "Direction": "models", "NodeType": "models", "BoundingBox": "models", "Proportion": "models",
+    "LayoutNode": "models", "BreakpointLayout": "models", "ComponentDefinition": "models",
+    "OphanicDocument": "models",
+    "parse": "parser", "parse_file": "parser",
+    "OphanicError": "errors", "UnclosedBoxError": "errors", "InvalidNestingError": "errors",
+    "generate_react": "adapters.react", "ReactOptions": "adapters.react",
+    "parse_react": "adapters.react_reverse", "generate_diagram": "adapters.react_reverse",
+    "react_to_ophanic": "adapters.react_reverse", "ReverseOptions": "adapters.react_reverse",
+}
+
+
+def __getattr__(name):
+    if name in _LAZY:
+        value = getattr(_import_module(f".{_LAZY[name]}", __name__), name)
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module 'ophanic' has no attribute {name!r}")
+
+
+__version__ = "1.2.0"
 __all__ = [
     # Models
     "Direction",

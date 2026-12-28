@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ophanic"
-version = "1.1.0"
+version = "1.2.0"
 description = "Visual layout diagrams for React components using Unicode box-drawing"
 readme = "README.md"
 license = {text = "Hippocratic License 3.0"}

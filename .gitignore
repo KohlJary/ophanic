@@ -49,3 +49,7 @@ npm-debug.log*
 
 # Lock files in examples (regenerated on npm install)
 examples/**/package-lock.json
+
+# Test fixtures that need these names (the library scanner must skip them)
+!ophanic/tests/fixtures/library_app/src/components/node_modules/
+!ophanic/tests/fixtures/library_app/src/dist/
