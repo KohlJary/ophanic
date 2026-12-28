@@ -100,6 +100,23 @@ class WebSocket:
         self.sock.close()
 
 
+class BrowserWontStart(CDPError):
+    """The browser is there and it died, or never opened its port. The message says why."""
+
+
+def _why_no_start(log: str) -> str:
+    try:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            lines = [ln.strip() for ln in f if ln.strip()]
+    except OSError:
+        lines = []
+    if any("sandbox" in ln.lower() for ln in lines):
+        return ("the system won't let it use its sandbox (common in containers, CI and Ubuntu 23.10+). "
+                "If you trust the page, set OPHANIC_NO_SANDBOX=1")
+    fatal = [ln for ln in lines if "FATAL" in ln] or lines
+    return fatal[-1][:300] if fatal else "it didn't open a DevTools port"
+
+
 class Page:
     def __init__(self, browser: "Chromium", session: str):
         self.b, self.session = browser, session
@@ -140,10 +157,12 @@ class Chromium:
         args = [self.exe, "--headless=new", "--remote-debugging-port=0", f"--user-data-dir={self.profile}",
                 "--no-first-run", "--no-default-browser-check", "--disable-gpu", "--hide-scrollbars",
                 "--mute-audio", "--disable-extensions", "--disable-background-networking", "about:blank"]
-        if hasattr(os, "geteuid") and os.geteuid() == 0:
+        if (hasattr(os, "geteuid") and os.geteuid() == 0) or os.environ.get("OPHANIC_NO_SANDBOX") == "1":
             args.insert(1, "--no-sandbox")
+        log = os.path.join(self.profile, "ophanic-stderr.log")
         try:
-            self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            with open(log, "wb") as err:
+                self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=err)
         except OSError as e:
             shutil.rmtree(self.profile, ignore_errors=True)
             raise CDPError(f"couldn't start {self.exe}: {e}") from e
@@ -155,8 +174,9 @@ class Chromium:
                 if len(lines) >= 2:
                     break
             if self.proc.poll() is not None or time.time() > deadline:
+                why = _why_no_start(log)
                 self.__exit__(None, None, None)
-                raise CDPError(f"{os.path.basename(self.exe)} didn't open a DevTools port")
+                raise BrowserWontStart(f"{os.path.basename(self.exe)} is installed but didn't start: {why}")
             time.sleep(0.05)
         self.ws = WebSocket(f"ws://127.0.0.1:{lines[0]}{lines[1]}", timeout=self.timeout)
         return self

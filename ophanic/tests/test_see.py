@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -260,6 +261,28 @@ def test_cli_rejects_bad_state_and_widths(tmp_path, capsys):
     assert main(["see", str(page), "--state", "nojs"]) == 2
     assert main(["see", str(page), "--widths", "abc"]) == 2
     assert main(["see", str(page), "--against", str(tmp_path / "missing.oph")]) == 2
+
+
+def _fake_browser(tmp_path, stderr):
+    exe = tmp_path / "chromium"
+    exe.write_text(f"#!/bin/sh\necho '{stderr}' >&2\nexit 1\n")
+    exe.chmod(0o755)
+    return str(exe)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs a shell script")
+@pytest.mark.parametrize("stderr, says", [
+    ("FATAL:zygote_host_impl_linux.cc] No usable sandbox!", "OPHANIC_NO_SANDBOX=1"),
+    ("FATAL:something else broke", "something else broke"),
+])
+def test_installed_browser_that_wont_start_says_why(tmp_path, monkeypatch, stderr, says):
+    monkeypatch.setenv("OPHANIC_CHROMIUM", _fake_browser(tmp_path, stderr))
+    page = tmp_path / "p.html"
+    page.write_text("<p>hi</p>")
+    with pytest.raises(browser.BrowserMissing) as e:
+        browser.capture_all(str(page), [390], [], backend="cdp")
+    assert says in str(e.value)
+    assert "install Chromium" not in str(e.value)
 
 
 # ---- one real render ---------------------------------------------------------------

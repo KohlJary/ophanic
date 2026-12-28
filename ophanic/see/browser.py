@@ -288,7 +288,7 @@ def _run_playwright(url, widths, plan, opts, timeout):
 
 
 def _run_cdp(url, widths, plan, opts, timeout):
-    from .cdp import Chromium, CDPError, PageError
+    from .cdp import BrowserWontStart, Chromium, CDPError, PageError
     exe = find_chromium()
     if not exe:
         raise BrowserMissing(NEED_BROWSER)
@@ -307,6 +307,8 @@ def _run_cdp(url, widths, plan, opts, timeout):
                     out.append((state, w, page.evaluate(f"({GATHER})({json.dumps(opts)})")))
     except PageError as e:
         raise RuntimeError(f"in the page: {e}") from e
+    except BrowserWontStart as e:
+        raise BrowserMissing(f"ophanic see: {e}") from e
     except CDPError as e:
         raise BrowserMissing(f"{NEED_BROWSER} ({e})") from e
     return out

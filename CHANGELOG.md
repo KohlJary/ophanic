@@ -23,5 +23,7 @@ The hooks, after bet #316's 10-ticket build on Babelr's client, where 1.5.0 didn
 - **Draw-first.** The session line and the prompt nudge send the model to draw-first only for a new
   view, page or panel, or a layout change.
 - **Budget.** The library and the atlas share one prompt injection of about 4k characters.
+- **`see` says why a browser won't start.** An installed Chromium that dies on launch no longer reads as
+  "install Chromium"; a blocked sandbox (CI, containers, Ubuntu 23.10+) names the fix, `OPHANIC_NO_SANDBOX=1`.
 - The plugin's resolver now needs ophanic 1.3.0 on PATH, so an older install doesn't shadow the
   bundled copy.
