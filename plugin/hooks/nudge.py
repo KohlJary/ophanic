@@ -8,9 +8,14 @@ prompt:  on any prompt that asks to build, add, change or fix something (gate.py
          new view, page or panel, or a layout change; the lay-it-out line on structure problems.
 post:    after a Write/Edit of a .tsx/.jsx file, if it defines a new component that looks
          like one the codebase already has, say so while it's still cheap to reuse.
+pre:     before an Edit/Write of a source file the atlas maps, that file's blast radius
+         (who reaches it, what it touches), once per file per session.
+The atlas also speaks on prompts that say change/rename/refactor/remove (impact of the
+symbols named) or cleanup/orphans, and adds one line at startup when it exists.
 Silent otherwise. Never blocks; any error prints nothing.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -31,6 +36,13 @@ DRAW = ("This is a new view or a layout change: draw it as an Ophanic layout fir
 LAY_OUT = ("This is a structure problem: lay it out as an Ophanic box drawing before sorting "
            "or summarizing it, and read the shape back (skill lay-it-out).")
 COMPONENT_FILE = (".tsx", ".jsx")
+BUDGET = 4000   # characters of context one prompt adds, all of it together
+MIN_LIB = 1200  # the library never gets less than this
+SOURCE_FILE = (".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs")
+CHANGE = re.compile(r"\b(chang\w*|renam\w*|refactor\w*|remov\w*|delet\w*|migrat\w*|rewrit\w*|replac\w*|"
+                    r"modif\w*|split\w*|extract\w*|move|deprecat\w*|what uses|who uses|what calls|who calls|"
+                    r"what breaks|will break|blast radius|impact)\b", re.I)
+STRUCT_CLEAN = re.compile(r"\b(clean ?up|dead code|orphan\w*|unused|prune|cruft)\b", re.I)
 
 
 def ophanic_hook(event: str, data: dict, timeout: float) -> str:
@@ -38,15 +50,24 @@ def ophanic_hook(event: str, data: dict, timeout: float) -> str:
     vendored copy, else the ophanic on PATH. '' on any failure, or no Ophanic."""
     try:
         import resolve
+        if event in ("pre", "session", "atlas") and (resolve.LIB / "ophanic" / "atlas").is_dir():
+            # the atlas ships with the plugin: in-process, whatever older ophanic is on PATH
+            resolve.import_vendored()
+            from ophanic.atlas import hooks as atlas_hooks
+            return atlas_hooks.context(event, data)
         runner = resolve.resolve(fast=True)
         if runner is None:
             return ""
         if runner.kind == "vendored":
             resolve.import_vendored()
             from ophanic.library import auto
+            if event in ("pre", "session", "atlas"):
+                from ophanic.atlas import hooks as atlas_hooks
+                return atlas_hooks.context(event, data)
             if event == "prompt":
                 return auto.prompt_context(Path(data.get("cwd") or "."), data.get("session_id", ""),
-                                          prompt=data.get("prompt") or "")
+                                          prompt=data.get("prompt") or "",
+                                          cap=int(data.get("ophanic_cap") or auto.INJECT_CAP))
             fp = (data.get("tool_input") or {}).get("file_path")
             return auto.post_write_context(Path(fp)) if fp else ""
         out = runner.run(["hook", event], input=json.dumps(data), timeout=timeout)
@@ -62,9 +83,25 @@ def emit(event: str, text: str) -> None:
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else "prompt"
     if mode == "session":
-        emit("SessionStart", SESSION)
+        data = {}
+        try:
+            import select
+            if not sys.stdin.isatty() and select.select([sys.stdin], [], [], 0.2)[0]:
+                data = json.loads(sys.stdin.read() or "{}")
+        except (ValueError, OSError):
+            data = {}
+        extra = ophanic_hook("session", data, timeout=2) if data.get("cwd") else ""
+        emit("SessionStart", SESSION + ("\n" + extra if extra else ""))
         return
     data = json.load(sys.stdin)
+    if mode == "pre":
+        fp = (data.get("tool_input") or {}).get("file_path") or ""
+        if not fp.endswith(SOURCE_FILE):
+            return
+        text = ophanic_hook("pre", data, timeout=2)
+        if text:
+            emit("PreToolUse", text)
+        return
     if mode == "post":
         fp = (data.get("tool_input") or {}).get("file_path") or ""
         if not fp.endswith(COMPONENT_FILE):
@@ -74,15 +111,22 @@ def main():
             emit("PostToolUse", text)
         return
     prompt = data.get("prompt", "")
+    # one injection per prompt, about BUDGET characters in all: the short lines
+    # and the atlas first, then the library in whatever room is left
     hints = []
     if gate.draws(prompt):
         hints.append(DRAW)
-    if gate.wants_code(prompt):
-        lib = ophanic_hook("prompt", data, timeout=6)  # '' in a project with no UI code
-        if lib:
-            hints.append(lib)
     if gate.structure(prompt):
         hints.append(LAY_OUT)
+    atlas = ophanic_hook("atlas", data, timeout=6) if (CHANGE.search(prompt) or STRUCT_CLEAN.search(prompt)) else ""
+    if atlas:
+        atlas = atlas if len(atlas) <= BUDGET // 2 else atlas[:BUDGET // 2].rsplit("\n", 1)[0] + "\n(…more: /ophanic:query)"
+        hints.append(atlas)
+    if gate.wants_code(prompt):
+        room = BUDGET - sum(len(h) + 1 for h in hints)
+        lib = ophanic_hook("prompt", dict(data, ophanic_cap=max(MIN_LIB, room)), timeout=6)  # '' with no UI code
+        if lib:
+            hints.insert(1 if hints and hints[0] == DRAW else 0, lib)
     if hints:
         emit("UserPromptSubmit", "\n".join(hints))
 

@@ -271,8 +271,10 @@ def heads_up(lib: Library, root: Path, session: str, prompt: str | None = None) 
     return "\n".join(lines)
 
 
-def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_MS, prompt: str = "") -> str:
-    """The library context for a UI prompt in cwd, or '' when there's nothing to say."""
+def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_MS, prompt: str = "",
+                   cap: int = INJECT_CAP) -> str:
+    """The library context for a prompt in cwd, or '' when there's nothing to say.
+    All of it (heads-up, reuse line, index) comes in at about cap characters."""
     root = project_root(cwd)
     lib, status, n = ensure(root, budget_ms)
     srcs = " ".join(os.path.relpath(s, root) for s in default_sources(root)) or "."
@@ -286,7 +288,8 @@ def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_
     if hu:
         parts.append(hu)
     parts.append(REUSE_LINE)
-    parts.append(capped_index(lib, prompt=prompt))
+    room = cap - sum(len(p) + 1 for p in parts)
+    parts.append(capped_index(lib, cap=max(600, room), prompt=prompt))
     if status == "too_big":
         parts.append(f"(This index may be stale: {n} files is too many to rescan on every prompt; "
                      f"run /ophanic:library to refresh it.)")

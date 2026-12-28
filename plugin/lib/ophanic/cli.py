@@ -292,8 +292,12 @@ def build_parser() -> argparse.ArgumentParser:
     zoom_cmd.add_argument("-b", "--breakpoint", help="Only this breakpoint")
     _library_args(zoom_cmd)
 
+    # atlas (ophanic/atlas/cli.py)
+    from .atlas.cli import add_parsers as _atlas_parsers
+    _atlas_parsers(subparsers)
+
     hook_cmd = subparsers.add_parser("hook", help=argparse.SUPPRESS)
-    hook_cmd.add_argument("event", choices=["prompt", "post"])
+    hook_cmd.add_argument("event", choices=["prompt", "post", "pre", "session", "atlas"])
     return parser
 
 
@@ -322,6 +326,9 @@ def main(args: list[str] | None = None) -> int:
         return _handle_library(parsed)
     if parsed.command == "check":
         return _handle_check(parsed)
+    if parsed.command in ("atlas", "query"):
+        from .atlas import cli as atlas_cli
+        return atlas_cli.handle(parsed) if parsed.command == "atlas" else atlas_cli.handle_query(parsed)
     if parsed.command == "hook":
         return _handle_hook(parsed)
     if parsed.command == "see":
@@ -867,6 +874,15 @@ def _handle_see(args) -> int:
     return 0
 
 
+def _hook_cap(data: dict) -> int:
+    """The room the plugin left for the library (it shares ~4k with the atlas)."""
+    from .library.auto import INJECT_CAP
+    try:
+        return max(1200, min(INJECT_CAP, int(data.get("ophanic_cap") or INJECT_CAP)))
+    except (TypeError, ValueError):
+        return INJECT_CAP
+
+
 def _handle_hook(args) -> int:
     """For the Claude Code plugin: read the hook's JSON on stdin, print the
     context to add (plain text), or nothing. Never fails loudly."""
@@ -877,9 +893,12 @@ def _handle_hook(args) -> int:
         return 0
     try:
         from .library import auto
-        if args.event == "prompt":
+        if args.event in ("pre", "session", "atlas"):
+            from .atlas import hooks as atlas_hooks
+            out = atlas_hooks.context(args.event, data)
+        elif args.event == "prompt":
             out = auto.prompt_context(Path(data.get("cwd") or Path.cwd()), data.get("session_id", ""),
-                                     prompt=data.get("prompt") or "")
+                                     prompt=data.get("prompt") or "", cap=_hook_cap(data))
         else:
             ti = data.get("tool_input") or {}
             fp = ti.get("file_path")
