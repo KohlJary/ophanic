@@ -24,7 +24,7 @@ That's all: the plugin carries its own copy of the tools (`lib/`, pure Python), 
   file, it says when the new component looks like one that already exists. A project too big to scan
   in about two seconds gets one line pointing at `/ophanic:library` instead.
 - **Commands**: `/ophanic:library`, `/ophanic:dupes`, `/ophanic:check`, `/ophanic:draw`,
-  `/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`, `/ophanic:figma`. Each runs the same
+  `/ophanic:zoom`, `/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`, `/ophanic:figma`. Each runs the same
   code as the CLI command of the same name (`bin/ophanic`, then Claude presents the result).
 - **`/diagram` command** and **`ophanic` agent**: diagrams from existing React components. `reverse` isn't reliable on complex components yet; they say so and fall back to drawing by hand.
 

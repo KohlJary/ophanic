@@ -13,6 +13,9 @@ Outline format: indentation is containment (two spaces), `row` puts children sid
 is a share of the row's width, `| text` is a line inside the box, `@desktop 90` starts a breakpoint
 and sets its width in characters, and a Capitalized name becomes `◆Name`. Use the names of
 components that already exist (see `layouts/library.md`, or run `/ophanic:library`).
+`Name >` means Name has a drawing of its own: it's drawn collapsed (`◆Name ▸`), and with
+`--split layouts/` its indented children become `layouts/Name.oph`. Past about 12 components,
+split the busy regions out this way instead of drawing one wall of boxes.
 
 Write the outline to a temporary file, then:
 

@@ -179,11 +179,23 @@ class LayoutNode:
     # Set when ◆Name is a component the codebase already has (the library):
     # {"library": True, "path": "src/components/X.tsx", "export": "named"}
     ref: dict[str, Any] | None = field(default=None, repr=False, compare=False)
+    # True when the name was written `◆Name ▸` (or `◆Name >`): "this has a
+    # drawing of its own", which `ophanic zoom` opens and `check` verifies
+    zoom: bool = field(default=False, repr=False, compare=False)
+    # The box's own text lines after its label (not in the IR; zoom redraws
+    # boxes with them)
+    text: list[str] = field(default_factory=list, repr=False, compare=False)
+    text_after: list[str] = field(default_factory=list, repr=False, compare=False)  # below its children
+    # True for containers the parser made up (the cuts of a grid, the wrapper
+    # around several top-level boxes): no box of their own in the drawing
+    implicit: bool = field(default=False, repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
         result: dict[str, Any] = {"type": self.type.value}
         if self.name:
             result["name"] = self.name
+        if self.zoom:
+            result["zoom"] = True
         if self.ref:
             result["ref"] = dict(self.ref)
         if self.style:
@@ -216,17 +228,40 @@ class BreakpointLayout:
 
 
 @dataclass
+class DetailView:
+    """`@detail:Name`: a closer drawing of one component, plus `key: value`
+    annotations for what a character grid can't say (aspect, exact radii)."""
+
+    name: str
+    root: LayoutNode
+    annotations: dict[str, str] = field(default_factory=dict)
+    within: str | None = None  # the `## ◆Section` it was drawn in, if any
+
+    def to_dict(self) -> dict[str, Any]:
+        result: dict[str, Any] = {"layout": self.root.to_dict()}
+        if self.annotations:
+            result["annotations"] = dict(self.annotations)
+        if self.within:
+            result["in"] = self.within
+        return result
+
+
+@dataclass
 class ComponentDefinition:
-    """A reusable component with state variants."""
+    """A reusable component with state variants (and detail views)."""
 
     name: str
     states: dict[str, LayoutNode] = field(default_factory=dict)
+    details: list[DetailView] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        result: dict[str, Any] = {
             "name": self.name,
             "states": {k: v.to_dict() for k, v in self.states.items()},
         }
+        if self.details:
+            result["details"] = [d.to_dict() for d in self.details]
+        return result
 
 
 @dataclass

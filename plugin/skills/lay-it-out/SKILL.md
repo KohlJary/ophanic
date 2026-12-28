@@ -38,6 +38,11 @@ that already parse. Edit the outline, not the boxes.
 2. **Draw it** in Ophanic syntax (or write the outline and let `ophanic draw` do it): separate
    boxes or shared-wall grids, both parse. `◆Name` for a thing with an identity, plain text for detail. Width is a claim:
    a box twice as wide says twice as big, so draw it that way or keep widths equal on purpose.
+   **Big things: overview + zoom.** Past roughly 12 things, draw an overview of the regions
+   (projects, subsystems), give each busy region its own drawing (`Babelr >` in the outline;
+   `ophanic draw outline.txt --split DIR` writes `Babelr.oph` from its children), and work at the
+   level the task touches: `ophanic zoom <file>` for the overview, `ophanic zoom <file> Babelr`
+   to drop into one.
 3. **Check it parses:** `ophanic parse <file> > /dev/null`. A broken box is a broken claim.
 4. **Read it back before you act on it.** The drawing is where you notice the orphan sitting
    outside every box, the column that's all one person's, the box that's empty. Say what the

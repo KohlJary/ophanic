@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from .errors import TokenError
@@ -57,6 +58,21 @@ class ComponentSection:
         state = DiagramSection(tag=tag)
         self.states.append(state)
         return state
+
+
+@dataclass
+class DetailSection:
+    """`@detail:Name`: a closer drawing of one component and its trailing
+    `key: value` annotations."""
+
+    name: str
+    within: str | None = None  # the `## ◆Section` it sits in, if any
+    diagram: DiagramSection = field(default_factory=lambda: DiagramSection(tag="detail"))
+    annotations: dict[str, str] = field(default_factory=dict)
+
+
+# `aspect: 16:9`, `border-radius: 8px`: an annotation line under a detail view
+ANNOTATION_RE = re.compile(r"^([A-Za-z][\w-]*)\s*:\s*(\S.*)$")
 
 
 @dataclass
@@ -140,6 +156,7 @@ class DocumentSegments:
     breakpoints: list[BreakpointSection] = field(default_factory=list)
     components: list[ComponentSection] = field(default_factory=list)
     tables: list[TableSection] = field(default_factory=list)
+    details: list[DetailSection] = field(default_factory=list)
     _has_content: bool = field(default=False, repr=False)
 
     @property
@@ -166,6 +183,7 @@ def segment_document(text: str) -> DocumentSegments:
     current_component: ComponentSection | None = None
     current_diagram: DiagramSection | None = None
     current_table: TableSection | None = None
+    current_detail: DetailSection | None = None
     in_tokens_section = False
     current_token_type: str | None = None  # "colors" or "typography"
 
@@ -189,6 +207,7 @@ def segment_document(text: str) -> DocumentSegments:
             current_breakpoint = None  # Exit breakpoint context
             current_diagram = None
             current_table = None
+            current_detail = None
             in_tokens_section = False
             segments._has_content = True
             continue
@@ -197,6 +216,7 @@ def segment_document(text: str) -> DocumentSegments:
         if stripped == "@tokens":
             in_tokens_section = True
             current_table = None
+            current_detail = None
             segments.tokens = TokensSection()
             segments._has_content = True
             continue
@@ -207,6 +227,7 @@ def segment_document(text: str) -> DocumentSegments:
             current_table = TableSection(name=table_name, start_line=i)
             segments.tables.append(current_table)
             current_diagram = None  # Exit diagram context
+            current_detail = None
             in_tokens_section = False
             segments._has_content = True
             continue
@@ -217,6 +238,18 @@ def segment_document(text: str) -> DocumentSegments:
             segments._has_content = True
             in_tokens_section = False  # Exit tokens section
             current_table = None  # Exit table context
+            current_detail = None
+
+            if tag.startswith("detail:") and tag[7:].lstrip("◆"):
+                # A detail view: its own drawing of one component, at a
+                # closer scale; not a breakpoint and not a state
+                current_detail = DetailSection(
+                    name=tag[7:].lstrip("◆"),
+                    within=current_component.name if current_component else None,
+                )
+                segments.details.append(current_detail)
+                current_diagram = current_detail.diagram
+                continue
 
             if current_component is not None:
                 # State within component
@@ -276,6 +309,13 @@ def segment_document(text: str) -> DocumentSegments:
         # Empty line
         if not stripped:
             continue
+
+        # A detail view's annotations: `key: value` lines outside its boxes
+        if current_detail is not None and not has_box_chars(line):
+            m = ANNOTATION_RE.match(stripped)
+            if m:
+                current_detail.annotations[m.group(1)] = m.group(2).strip()
+                continue
 
         # Diagram content (lines with box chars or content within a diagram)
         if current_diagram is not None:

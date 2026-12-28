@@ -205,10 +205,44 @@ Indexing reads React (`.tsx`, `.jsx`, `.js`) with a small lexer, not an LLM, and
 The scanner is chosen by file extension (`ophanic/library/core.py`, `SCANNERS`), so Vue and Svelte
 can plug in later.
 
+### Big things: an overview, and zoom
+
+One drawing of a whole app is a wall of boxes nobody reads. So a drawing can refer to others: a
+`◆Name` with a drawing of its own *is* a reference to it (SPEC.md, Component References), and
+`ophanic zoom` moves between the levels, like z-levels in Dwarf Fortress: see the map, then drop to
+the floor you're working on.
+
+```bash
+ophanic zoom layouts/chat-view.oph               # the overview: nested regions collapsed to one box each
+ophanic zoom layouts/chat-view.oph DaemonRoom    # that region: its own drawing, as written
+ophanic zoom layouts/chat-view.oph --depth 2     # open two levels, following refs into their files
+ophanic parse layouts/page.oph --expand          # the IR with every ref's drawing inlined (cycles reported)
+```
+
+A `◆Name` finds its drawing in a `## ◆Name` section of the same file, then `Name.oph` next to the file
+(case, `-` and `_` ignored, so `chat-view.oph` is ◆ChatView's), then the project's `layouts/`, then the
+component library's `layouts/library.oph`. `ophanic parse` marks the ones it finds
+(`"ref": {"drawing": "chat-view.oph"}`). Write `◆Name ▸` to say a box has a drawing of its own:
+the overview shows it that way, and `ophanic check` flags a `▸` whose drawing doesn't exist.
+
+In an outline, `Sidebar >` draws Sidebar collapsed, and `ophanic draw outline.txt --split layouts/`
+writes the parent plus one `Name.oph` per `>` box from its indented children: a big outline becomes a
+set of linked files. `@detail:Name` (SPEC.md, Level of Detail) draws one component closer, with
+`key: value` annotations under it for what a character grid can't say:
+
+```
+@detail:Image
+┌────────────────────────────┐
+│            🖼              │
+└────────────────────────────┘
+aspect: 16:9
+border-radius: 8px
+```
+
 ## Claude Code Plugin
 
 Slash commands: `/ophanic:library`, `/ophanic:dupes`, `/ophanic:check`, `/ophanic:draw`,
-`/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`, `/ophanic:figma` and `/ophanic:diagram`
+`/ophanic:zoom`, `/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`, `/ophanic:figma` and `/ophanic:diagram`
 (reverse). The hooks do the library work on their own: on a UI prompt they build or refresh the index
 (into `~/.cache/ophanic/`, or `layouts/` if the project keeps it there) and hand the model the list,
 led by any components that look built twice; after the model writes a `.tsx`/`.jsx` file, they check
@@ -274,6 +308,8 @@ Key elements:
 - `@breakpoint` — Responsive breakpoint (desktop, tablet, mobile, or custom)
 - `◆ComponentName` — Reference to a component
 - `## ◆ComponentName` — Component definition section
+- `◆ComponentName ▸` — the component has a drawing of its own (a section, `ComponentName.oph`, or the library's)
+- `@detail:ComponentName` — a closer drawing of one component, with `key: value` annotations under it
 - Box proportions are determined by character widths
 
 ## Documentation

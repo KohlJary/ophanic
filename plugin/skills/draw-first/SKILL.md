@@ -25,6 +25,12 @@ agree on it with the user, build from it, and keep it.
    `@desktop`, `@narrow` (phone width), and the empty, loading and error states when they
    differ (`@empty`, `@error`). Name components `◆LikeThis`; a `◆Name` that has its own file is
    a reference to it.
+   **Big things: overview + zoom.** Past roughly 12 components, don't draw one wall of boxes.
+   Draw an overview of the regions, give each busy region its own drawing (`Sidebar >` in the
+   outline, then `ophanic draw outline.txt --split layouts/` writes `Sidebar.oph` and the rest;
+   `◆Sidebar ▸` in the parent links them), and work at the level the task touches:
+   `ophanic zoom layouts/<file>.oph` for the overview, `ophanic zoom layouts/<file>.oph Sidebar`
+   to drop into one region.
 3. **Check it parses:** `ophanic parse layouts/<file>.oph > /dev/null`. A drawing that doesn't
    parse has a broken box; fix it before showing it.
 4. **Agree on it.** Show the user the drawing (not a description of it) and change the drawing
@@ -39,7 +45,7 @@ agree on it with the user, build from it, and keep it.
 Every `ophanic <cmd>` here runs as `python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" <cmd>`: the
 plugin's own front door, which uses `ophanic` from PATH when it's new enough and the plugin's
 bundled copy otherwise, so nothing needs installing. Most have a slash command too:
-`/ophanic:library`, `/ophanic:check`, `/ophanic:draw`, `/ophanic:dupes`, `/ophanic:generate`.
+`/ophanic:library`, `/ophanic:check`, `/ophanic:draw`, `/ophanic:zoom`, `/ophanic:dupes`, `/ophanic:generate`.
 
 ## Don't hand-draw the boxes: `ophanic draw`
 
@@ -101,6 +107,9 @@ boxes. Hand-draw only when you need a shape the outline can't say.
 - `ophanic check <file.oph>`: every ◆Name that isn't in the library, with near matches.
 - `ophanic dupes`: components that look built more than once, with a suggested keeper.
 - `ophanic draw [outline]`: an indented outline in, exact boxes out, already parse-checked.
+  `Name >` collapses a box that has its own drawing; `--split DIR` writes those drawings too.
+- `ophanic zoom <file.oph> [Name] [--depth N]`: the overview (nested regions collapsed), or one
+  region's own drawing.
 - `ophanic parse <file.oph> [--pretty]`: the drawing as JSON (the check in step 3).
 - `ophanic generate <file.oph>`: a React skeleton from a drawing; library components are
   imported from their files, not scaffolded. A starting point, not the final code.
