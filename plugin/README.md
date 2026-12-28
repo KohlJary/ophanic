@@ -14,6 +14,7 @@ You also need the CLI on your PATH: `pipx install git+https://github.com/KohlJar
 ## What's in it
 
 - **`draw-first` skill**: draw a UI before building it, agree on the drawing, build from it, and keep it in `layouts/` as the map of the interface.
+- **`lay-it-out` skill**: the same idea for everything that isn't a UI. Plans and epics, a system's parts, a triage, who relates to whom: drawn as boxes, where containment, adjacency and width carry the meaning, instead of a flat list. Text is all you need, if it's arranged.
 - **`/diagram` command** and **`ophanic` agent**: diagrams from existing React components. `reverse` isn't reliable on complex components yet; they say so and fall back to drawing by hand.
 
 ## Usage

@@ -71,5 +71,5 @@ agree on it with the user, build from it, and keep it.
 
 ## Not for
 
-A single element, a non-visual change (copy, a colour, a bug in a handler), or structure that
-isn't a layout (data flow, dependencies). Draw those as plain box diagrams, not `.oph` files.
+A single element, or a non-visual change (copy, a colour, a bug in a handler). Structure that
+isn't a UI (plans, data flow, a codebase's parts, who relates to whom) is the `lay-it-out` skill.

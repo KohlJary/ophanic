@@ -7,7 +7,7 @@
     {
       "name": "ophanic",
       "source": "./plugin",
-      "description": "Draw UI layouts as Unicode box diagrams before building them, and keep the drawings as the project's map of its interface"
+      "description": "Spatial text an LLM can read and write: draw UI layouts before building them, and lay out anything with structure (plans, systems, codebases) as box drawings instead of flat lists"
     }
   ],
   "description": "Ophanic: layout diagrams an LLM can read and write"

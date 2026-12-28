@@ -1,0 +1,61 @@
+---
+name: lay-it-out
+description: "Organize anything that has structure as a spatial text drawing, not prose or a flat list: plans and epics, a codebase's parts, a system's state, who relates to whom, a schedule, a triage. Use when you're holding more than a handful of related things and their arrangement matters (containment, adjacency, size, order), when a list has gone flat and stopped meaning anything, or when the user asks to map, sort, organize or see the shape of something. For UI layouts use draw-first instead."
+allowed-tools: Bash(ophanic:*), Read, Write, Edit, Glob
+---
+
+# Lay it out
+
+Text is all you need, if the text is arranged. A flat list makes every item look the same size
+and the same distance from every other. A drawing says what's inside what, what sits next to
+what, what's big and what's a footnote, and a model reads that straight off the characters
+instead of rebuilding it from sentences. (The theory, and how much of it is tested: `doc/`
+in the Ophanic repository, `ophanic-implications.md` first.)
+
+## When
+
+- You're juggling more than about seven related things and the relationships matter.
+- A list has gone flat: 58 plans in one column, every one of them "draft."
+- The user asks what something looks like, how its parts fit, or where a thing belongs.
+- Before a big sort, merge or cleanup: draw where everything is, then where it should go.
+
+## How
+
+1. **Pick what space means.** Decide before drawing, and say it in one line at the top:
+   containment = belongs to, left-to-right = order or flow, width = size or weight,
+   stacked = alternatives or siblings. One meaning per axis, kept for the whole drawing.
+2. **Draw it** in Ophanic syntax: separate boxes with their own corners, one space apart, no
+   shared walls. `◆Name` for a thing with an identity, plain text for detail. Width is a claim:
+   a box twice as wide says twice as big, so draw it that way or keep widths equal on purpose.
+3. **Check it parses:** `ophanic parse <file> > /dev/null`. A broken box is a broken claim.
+4. **Read it back before you act on it.** The drawing is where you notice the orphan sitting
+   outside every box, the column that's all one person's, the box that's empty. Say what the
+   shape shows. That's the point of drawing it.
+5. **Keep it if it's a map.** A drawing that stays true (a project map, a memory layout) goes
+   in the repo next to what it describes, and changes when that changes. A one-off sort can live
+   in the conversation.
+
+## Shapes that work
+
+- **Belongs-to:** projects as outer boxes, epics inside, plans inside those. Anything with no
+  box around it is an orphan, visibly.
+- **Flow:** stages left to right, each a box, the thing moving through them named in each.
+- **Before/after:** two drawings of the same things, same widths, so the move is the difference.
+- **Weight:** box widths proportional to size (items, lines, time, money) when size is the story.
+
+```
+@belongs-to  (containment = belongs to; width = rough item count)
+┌──────────────────────────────────────┐ ┌───────────────────┐ ┌────────────┐
+│ ◆babelr                              │ │ ◆daemon-core      │ │ (no goal)  │
+│ ┌──────────────────┐ ┌─────────────┐ │ │ ┌───────────────┐ │ │ Lunar      │
+│ │ ◆Daemon-first    │ │ ◆Show work  │ │ │ │ ◆Stranger run │ │ │ librarian  │
+│ │ 40/59            │ │ 11/14       │ │ │ │ 14/25         │ │ │ 0/19       │
+│ └──────────────────┘ └─────────────┘ │ │ └───────────────┘ │ │            │
+└──────────────────────────────────────┘ └───────────────────┘ └────────────┘
+```
+
+## Not for
+
+A single fact, a short list where order is all there is (number it), or prose that argues
+(the argument is the structure). And never in place of the real data: the drawing points at
+the source, it doesn't replace it.
