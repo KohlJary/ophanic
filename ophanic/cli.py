@@ -72,6 +72,14 @@ def main(args: list[str] | None = None) -> int:
         action="store_true",
         help="Don't include Tailwind CSS classes",
     )
+    gen_cmd.add_argument(
+        "--tailwind",
+        action="store_true",
+        help=(
+            "Token styles (prop:$token) as Tailwind classes with a theme "
+            "preset (tailwind.tokens.js), instead of CSS vars (tokens.css)"
+        ),
+    )
 
     # reverse command (unified: auto-detects CSS Modules vs Tailwind)
     rev_cmd = subparsers.add_parser(
@@ -244,13 +252,31 @@ def _handle_parse(args: argparse.Namespace) -> int:
 def _handle_generate(args: argparse.Namespace) -> int:
     """Handle the generate command."""
     try:
-        from .adapters.react import generate_react, ReactOptions
+        from .adapters.react import (
+            generate_react,
+            generate_tailwind_preset,
+            generate_tokens_css,
+            ReactOptions,
+        )
+
+        if args.tailwind and args.no_tailwind:
+            print("Error: --tailwind and --no-tailwind conflict", file=sys.stderr)
+            return 1
 
         document = parse_file(args.file)
 
         if args.target == "react":
-            options = ReactOptions(tailwind=not args.no_tailwind)
+            token_mode = "tailwind" if args.tailwind else "css"
+            options = ReactOptions(
+                tailwind=not args.no_tailwind, token_mode=token_mode
+            )
             output = generate_react(document, options)
+            if token_mode == "tailwind":
+                companion_name = "tailwind.tokens.js"
+                companion = generate_tailwind_preset(document)
+            else:
+                companion_name = "tokens.css"
+                companion = generate_tokens_css(document)
         else:
             print(f"Error: Unknown target: {args.target}", file=sys.stderr)
             return 1
@@ -258,8 +284,17 @@ def _handle_generate(args: argparse.Namespace) -> int:
         if args.output:
             args.output.write_text(output, encoding="utf-8")
             print(f"Written to: {args.output}")
+            if companion:
+                companion_path = args.output.parent / companion_name
+                companion_path.write_text(companion, encoding="utf-8")
+                print(f"Written to: {companion_path}")
         else:
             print(output)
+            if companion:
+                print()
+                comment = "/* {} */" if companion_name.endswith(".css") else "// {}"
+                print(comment.format(companion_name))
+                print(companion, end="")
 
         return 0
 

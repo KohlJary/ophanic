@@ -14,6 +14,20 @@ class Direction(str, Enum):
     COLUMN = "column"
 
 
+# Props a box can set with `prop:$token`, and the token kind each takes.
+# New props get added here on purpose, never by accident.
+STYLE_PROPS: dict[str, str] = {
+    "pad": "spacing",
+    "gap": "spacing",
+    "tone": "color",
+    "ink": "color",
+    "type": "typography",
+    "radius": "radius",
+    "border": "color",
+    "shadow": "shadow",
+}
+
+
 class NodeType(str, Enum):
     """Type of layout node."""
 
@@ -150,11 +164,22 @@ class LayoutNode:
     children: list[LayoutNode] = field(default_factory=list)
     table_data: TableData | None = None  # For TABLE nodes
     source_bounds: BoundingBox | None = None  # For error messages/debugging
+    # Token references from the box's first text line: prop -> token name
+    # ({"pad": "space-3", "tone": "surface"}). Names only, never values.
+    style: dict[str, str] = field(default_factory=dict)
+    # Raw (prop, value) pairs as written, before the parser checks them
+    # against @tokens, and the diagram row they were read from.
+    raw_style: list[tuple[str, str]] = field(
+        default_factory=list, repr=False, compare=False
+    )
+    style_row: int | None = field(default=None, repr=False, compare=False)
 
     def to_dict(self) -> dict[str, Any]:
         result: dict[str, Any] = {"type": self.type.value}
         if self.name:
             result["name"] = self.name
+        if self.style:
+            result["style"] = dict(self.style)
         if self.direction:
             result["direction"] = self.direction.value
         if self.width_proportion:
@@ -252,17 +277,77 @@ class TypographyToken:
 
 
 @dataclass
+class ValueToken:
+    """A single-value design token (spacing, radius or shadow)."""
+
+    name: str
+    value: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"name": self.name, "value": self.value}
+
+
+def spacing_var(name: str) -> str:
+    """CSS var for a spacing token: `space-3` -> `--space-3`, `sm` -> `--space-sm`."""
+    return f"--{name}" if name.startswith("space-") else f"--space-{name}"
+
+
+def color_var(name: str) -> str:
+    return f"--color-{name}"
+
+
+def radius_var(name: str) -> str:
+    return f"--radius-{name}"
+
+
+def shadow_var(name: str) -> str:
+    return f"--shadow-{name}"
+
+
+def type_var(name: str, part: str) -> str:
+    """CSS var for one part of a typography token (family, size, weight, line-height)."""
+    return f"--type-{name}-{part}"
+
+
+# Token kinds, in @tokens sub-section order
+TOKEN_KINDS = ("color", "typography", "spacing", "radius", "shadow")
+
+
+@dataclass
 class DesignTokens:
     """Collection of design tokens extracted from a design."""
 
     colors: list[ColorToken] = field(default_factory=list)
     typography: list[TypographyToken] = field(default_factory=list)
+    spacing: list[ValueToken] = field(default_factory=list)
+    radius: list[ValueToken] = field(default_factory=list)
+    shadow: list[ValueToken] = field(default_factory=list)
+
+    def kind_of(self, name: str) -> str | None:
+        """The kind of the token with this name, or None if it isn't defined."""
+        for kind, tokens in (
+            ("color", self.colors),
+            ("typography", self.typography),
+            ("spacing", self.spacing),
+            ("radius", self.radius),
+            ("shadow", self.shadow),
+        ):
+            if any(t.name == name for t in tokens):
+                return kind
+        return None
 
     def to_dict(self) -> dict[str, Any]:
-        return {
+        result: dict[str, Any] = {
             "colors": [c.to_dict() for c in self.colors],
             "typography": [t.to_dict() for t in self.typography],
         }
+        if self.spacing:
+            result["spacing"] = [t.to_dict() for t in self.spacing]
+        if self.radius:
+            result["radius"] = [t.to_dict() for t in self.radius]
+        if self.shadow:
+            result["shadow"] = [t.to_dict() for t in self.shadow]
+        return result
 
     def to_oph_section(self) -> str:
         """Output as @tokens section for .oph file."""
@@ -280,6 +365,17 @@ class DesignTokens:
                 lines.append(typo.to_oph_line())
             lines.append("")
 
+        for header, tokens in (
+            ("# Spacing", self.spacing),
+            ("# Radius", self.radius),
+            ("# Shadow", self.shadow),
+        ):
+            if tokens:
+                lines.append(header)
+                for tok in tokens:
+                    lines.append(f"{tok.name}: {tok.value}")
+                lines.append("")
+
         return "\n".join(lines)
 
     def to_css_vars(self) -> str:
@@ -288,23 +384,50 @@ class DesignTokens:
         for color in self.colors:
             lines.append(f"  {color.to_css_var()}")
         for typo in self.typography:
-            lines.append(f"  --font-{typo.name}-family: {typo.font_family};")
-            lines.append(f"  --font-{typo.name}-size: {typo.font_size};")
-            lines.append(f"  --font-{typo.name}-weight: {typo.font_weight};")
+            lines.append(f"  {type_var(typo.name, 'family')}: {typo.font_family};")
+            lines.append(f"  {type_var(typo.name, 'size')}: {typo.font_size};")
+            lines.append(f"  {type_var(typo.name, 'weight')}: {typo.font_weight};")
+            if typo.line_height:
+                lines.append(
+                    f"  {type_var(typo.name, 'line-height')}: {typo.line_height};"
+                )
+        for tok in self.spacing:
+            lines.append(f"  {spacing_var(tok.name)}: {tok.value};")
+        for tok in self.radius:
+            lines.append(f"  {radius_var(tok.name)}: {tok.value};")
+        for tok in self.shadow:
+            lines.append(f"  {shadow_var(tok.name)}: {tok.value};")
         lines.append("}")
         return "\n".join(lines)
 
     def to_tailwind_config(self) -> dict[str, Any]:
-        """Output as Tailwind theme extension."""
-        return {
+        """Output as Tailwind theme extension.
+
+        A typography token's line height and weight ride along in the
+        fontSize tuple form, so `text-<name>` sets all three.
+        """
+        font_size: dict[str, Any] = {}
+        for t in self.typography:
+            extra: dict[str, Any] = {}
+            if t.line_height:
+                extra["lineHeight"] = t.line_height
+            if t.font_weight not in (None, ""):
+                extra["fontWeight"] = str(t.font_weight)
+            font_size[t.name] = [t.font_size, extra] if extra else t.font_size
+        config: dict[str, Any] = {
             "colors": {c.name: c.hex for c in self.colors},
             "fontFamily": {
                 t.name: [t.font_family] for t in self.typography
             },
-            "fontSize": {
-                t.name: t.font_size for t in self.typography
-            },
+            "fontSize": font_size,
         }
+        if self.spacing:
+            config["spacing"] = {t.name: t.value for t in self.spacing}
+        if self.radius:
+            config["borderRadius"] = {t.name: t.value for t in self.radius}
+        if self.shadow:
+            config["boxShadow"] = {t.name: t.value for t in self.shadow}
+        return config
 
 
 @dataclass

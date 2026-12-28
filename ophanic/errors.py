@@ -42,3 +42,10 @@ class UnknownComponentError(OphanicError):
     """Referenced component not found in document."""
 
     pass
+
+
+class TokenError(OphanicError):
+    """A token reference or @tokens entry is invalid (literal value, unknown
+    prop, undefined token, repeated name)."""
+
+    pass

@@ -13,6 +13,8 @@ from .models import (
     DesignTokens,
     ColorToken,
     TypographyToken,
+    ValueToken,
+    STYLE_PROPS,
     TableData,
     TableRow,
     TableCell,
@@ -21,9 +23,99 @@ from .lexer import segment_document, DiagramSection, TableSection
 from .box_detector import detect_boxes
 from .hierarchy import build_hierarchy
 from .proportion import calculate_proportions
+from .errors import TokenError
+
+import re
+
+_TOKEN_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+
+_KIND_SECTION = {
+    "color": "# Colors",
+    "typography": "# Typography",
+    "spacing": "# Spacing",
+    "radius": "# Radius",
+    "shadow": "# Shadow",
+}
 
 
-def parse_diagram(section: DiagramSection) -> LayoutNode | None:
+def resolve_style(
+    pairs: list[tuple[str, str]],
+    tokens: DesignTokens | None,
+    line: int | None = None,
+) -> dict[str, str]:
+    """Check a box's (prop, value) pairs against @tokens; return prop -> name.
+
+    Raises TokenError for a literal value, an unknown prop, a malformed or
+    undefined token, a token of the wrong kind, or a prop given twice.
+    """
+    props_list = ", ".join(STYLE_PROPS)
+    style: dict[str, str] = {}
+    for prop, value in pairs:
+        written = f"{prop}:{value}"
+        if prop not in STYLE_PROPS:
+            raise TokenError(
+                f"Unknown prop '{prop}' in '{written}'; props are: {props_list}",
+                line=line,
+            )
+        kind = STYLE_PROPS[prop]
+        if not value.startswith("$"):
+            raise TokenError(
+                f"'{written}' is a literal value; boxes take token names only. "
+                f"Name it under {_KIND_SECTION[kind]} in @tokens and write "
+                f"{prop}:$<name>",
+                line=line,
+            )
+        name = value[1:]
+        if not _TOKEN_NAME_RE.match(name):
+            if prop == "type":
+                msg = (
+                    f"'{written}': type takes a whole typography token; "
+                    f"give the variant its own token in @tokens"
+                )
+            else:
+                msg = (
+                    f"'{written}': '{name}' is not a token name "
+                    f"(letters, digits, '-' and '_')"
+                )
+            raise TokenError(msg, line=line)
+        if prop in style:
+            raise TokenError(
+                f"'{prop}' is set twice in one box ('{prop}:${style[prop]}' "
+                f"and '{written}')",
+                line=line,
+            )
+        found = tokens.kind_of(name) if tokens else None
+        if found is None:
+            raise TokenError(
+                f"Token '${name}' in '{written}' isn't defined in @tokens "
+                f"(add it under {_KIND_SECTION[kind]})",
+                line=line,
+            )
+        if found != kind:
+            raise TokenError(
+                f"'{written}': {prop} takes a {kind} token, but '{name}' is a "
+                f"{found} token",
+                line=line,
+            )
+        style[prop] = name
+    return style
+
+
+def _resolve_tree(
+    node: LayoutNode, section: DiagramSection, tokens: DesignTokens | None
+) -> None:
+    if node.raw_style:
+        line = None
+        if node.style_row is not None and 0 <= node.style_row < len(section.lines):
+            line = section.lines[node.style_row][0]
+        node.style = resolve_style(node.raw_style, tokens, line)
+    for child in node.children:
+        _resolve_tree(child, section, tokens)
+
+
+def parse_diagram(
+    section: DiagramSection, tokens: DesignTokens | None = None
+) -> LayoutNode | None:
     """Parse a single diagram section into a layout tree.
 
     This is the core parsing pipeline:
@@ -48,6 +140,9 @@ def parse_diagram(section: DiagramSection) -> LayoutNode | None:
 
     # Calculate proportions
     calculate_proportions(root)
+
+    # Check token references against @tokens
+    _resolve_tree(root, section, tokens)
 
     return root
 
@@ -127,10 +222,20 @@ def parse_tokens(tokens_section) -> DesignTokens | None:
                 font_weight=400,
             ))
 
-    if not colors and not typography:
+    spacing = [ValueToken(n, v) for n, v in tokens_section.spacing.items()]
+    radius = [ValueToken(n, v) for n, v in tokens_section.radius.items()]
+    shadow = [ValueToken(n, v) for n, v in tokens_section.shadow.items()]
+
+    if not (colors or typography or spacing or radius or shadow):
         return None
 
-    return DesignTokens(colors=colors, typography=typography)
+    return DesignTokens(
+        colors=colors,
+        typography=typography,
+        spacing=spacing,
+        radius=radius,
+        shadow=shadow,
+    )
 
 
 def parse(text: str) -> OphanicDocument:
@@ -154,7 +259,7 @@ def parse(text: str) -> OphanicDocument:
     # Parse each breakpoint
     for bp_section in segments.breakpoints:
         for diagram in bp_section.diagrams:
-            root = parse_diagram(diagram)
+            root = parse_diagram(diagram, doc.tokens)
             if root:
                 layout = BreakpointLayout(
                     breakpoint=bp_section.name,
@@ -167,7 +272,7 @@ def parse(text: str) -> OphanicDocument:
         component = ComponentDefinition(name=comp_section.name)
 
         for state in comp_section.states:
-            root = parse_diagram(state)
+            root = parse_diagram(state, doc.tokens)
             if root:
                 component.states[state.tag] = root
 

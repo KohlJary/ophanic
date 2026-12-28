@@ -7,15 +7,15 @@ white: #ffffff
 blue: #5030e514
 gray-800: #dbdbdb
 black: #00000000
-white: #f5f5f5
-black: #000000
+white-2: #f5f5f5
+black-2: #000000
 gray-700: #bdbdbd
 blue-1: #1d52f3
 gray-300: #4f4f4f
-black: #00000019
-black: #0000000c
+black-3: #00000019
+black-4: #0000000c
 red: #f62020
-white: #fafafa63
+white-3: #fafafa63
 color-2: #f7fafa
 color-3: #f8f9fb
 color-4: #f7fbfc
@@ -37,11 +37,11 @@ red-17: #eb5757
 gray-18: #e0e0e0
 blue-19: #0d062d7f
 red-20: #e30303
-black: #131313
+black-5: #131313
 color-21: #e7e3ff
 blue-22: #0d062de5
-white: #e6e6e6
-black: #191919
+white-4: #e6e6e6
+black-6: #191919
 blue-23: #9747ff
 green: #219653
 

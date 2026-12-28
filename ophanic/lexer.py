@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .errors import TokenError
+
 # Box-drawing characters used in diagrams
 BOX_CHARS = set("┌┐└┘─│├┤┬┴┼")
 
@@ -101,6 +103,32 @@ class TokensSection:
 
     colors: dict[str, str] = field(default_factory=dict)  # name -> hex
     typography: dict[str, str] = field(default_factory=dict)  # name -> spec
+    spacing: dict[str, str] = field(default_factory=dict)  # name -> length
+    radius: dict[str, str] = field(default_factory=dict)  # name -> length
+    shadow: dict[str, str] = field(default_factory=dict)  # name -> box-shadow
+    lines: dict[str, int] = field(default_factory=dict)  # name -> line (0-indexed)
+
+    def add(self, kind: str, name: str, value: str, line: int) -> None:
+        """Add a token; a name used twice anywhere in @tokens is an error."""
+        if name in self.lines:
+            raise TokenError(
+                f"Token '{name}' is defined twice (first at line "
+                f"{self.lines[name] + 1}); give the repeat its own name, "
+                f"e.g. '{name}-2'",
+                line=line,
+            )
+        self.lines[name] = line
+        getattr(self, kind)[name] = value
+
+
+# `# Header` inside @tokens -> TokensSection attribute
+TOKEN_SUBSECTIONS = {
+    "# colors": "colors",
+    "# typography": "typography",
+    "# spacing": "spacing",
+    "# radius": "radius",
+    "# shadow": "shadow",
+}
 
 
 @dataclass
@@ -202,12 +230,10 @@ def segment_document(text: str) -> DocumentSegments:
 
         # Token section parsing
         if in_tokens_section and segments.tokens:
-            # Section headers within tokens
-            if stripped.lower() == "# colors":
-                current_token_type = "colors"
-                continue
-            elif stripped.lower() == "# typography":
-                current_token_type = "typography"
+            # Section headers within tokens: the kind comes from the header
+            header = stripped.lower()
+            if header in TOKEN_SUBSECTIONS:
+                current_token_type = TOKEN_SUBSECTIONS[header]
                 continue
             elif stripped.startswith("#"):
                 continue  # Other comments in tokens section
@@ -218,16 +244,18 @@ def segment_document(text: str) -> DocumentSegments:
                 key = key.strip()
                 value = value.strip()
                 if key and value:
-                    if current_token_type == "colors" or value.startswith("#"):
-                        segments.tokens.colors[key] = value
-                    elif current_token_type == "typography" or "/" in value:
-                        segments.tokens.typography[key] = value
-                    elif not current_token_type:
-                        # Guess based on value format
-                        if value.startswith("#") or len(value) in (4, 7, 9):
-                            segments.tokens.colors[key] = value
-                        else:
-                            segments.tokens.typography[key] = value
+                    if current_token_type:
+                        kind = current_token_type
+                    # No sub-section header: guess (# means color, / typography)
+                    elif value.startswith("#"):
+                        kind = "colors"
+                    elif "/" in value:
+                        kind = "typography"
+                    elif len(value) in (4, 7, 9):
+                        kind = "colors"
+                    else:
+                        kind = "typography"
+                    segments.tokens.add(kind, key, value, i)
             continue
 
         # Table row parsing (within @table section)

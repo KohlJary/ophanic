@@ -763,8 +763,9 @@ class FigmaConverter:
         if hex_key in self._colors:
             return
 
-        # Generate a name based on color characteristics
-        name = self._generate_color_name(r, g, b, a)
+        # Generate a name based on color characteristics (unique: a repeat
+        # gets -2, -3, ... since @tokens rejects repeated names)
+        name = self._unique_color_name(self._generate_color_name(r, g, b, a))
 
         self._colors[hex_key] = ColorToken(
             name=name,
@@ -772,14 +773,27 @@ class FigmaConverter:
             rgba=(r, g, b, a),
         )
 
+    @staticmethod
+    def _unique_name(base: str, taken: set[str]) -> str:
+        """`base` if free, else `base-2`, `base-3`, ..."""
+        if base not in taken:
+            return base
+        n = 2
+        while f"{base}-{n}" in taken:
+            n += 1
+        return f"{base}-{n}"
+
+    def _unique_color_name(self, base: str) -> str:
+        return self._unique_name(base, {c.name for c in self._colors.values()})
+
     def _generate_color_name(self, r: int, g: int, b: int, a: float) -> str:
         """Generate a semantic name for a color."""
         # Check for common colors
         if r == g == b:
             if r < 30:
-                return "black" if "black" not in self._colors else f"gray-{self._color_counter}"
+                return self._unique_color_name("black")
             if r > 225:
-                return "white" if "white" not in self._colors else f"gray-light-{self._color_counter}"
+                return self._unique_color_name("white")
             # Gray scale
             level = r // 25  # 0-10 scale
             name = f"gray-{level * 100}"
@@ -845,10 +859,8 @@ class FigmaConverter:
         else:
             name = "caption"
 
-        # Make unique if needed
-        if name in [t.name for t in self._typography.values()]:
-            self._typo_counter += 1
-            name = f"{name}-{self._typo_counter}"
+        # Make unique if needed (body, body-2, body-3, ...)
+        name = self._unique_name(name, {t.name for t in self._typography.values()})
 
         # Format line height
         line_height = None

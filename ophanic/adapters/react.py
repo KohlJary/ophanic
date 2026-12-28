@@ -5,12 +5,20 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
+import json
+
 from ..models import (
     Direction,
     LayoutNode,
     NodeType,
     OphanicDocument,
     BreakpointLayout,
+    DesignTokens,
+    color_var,
+    radius_var,
+    shadow_var,
+    spacing_var,
+    type_var,
 )
 
 
@@ -23,6 +31,83 @@ class ReactOptions:
     include_imports: bool = True
     tailwind: bool = True
     breakpoint_strategy: Literal["separate", "responsive"] = "separate"
+    # How `prop:$token` styles come out: "css" gives style={{ var(--...) }}
+    # with the vars in tokens.css; "tailwind" gives classes (p-space-3,
+    # bg-surface) with the theme from to_tailwind_config.
+    token_mode: Literal["css", "tailwind"] = "css"
+
+
+def generate_tokens_css(doc: OphanicDocument) -> str | None:
+    """tokens.css for a document: one :root block of its @tokens, or None."""
+    if not doc.tokens:
+        return None
+    return doc.tokens.to_css_vars() + "\n"
+
+
+def generate_tailwind_preset(doc: OphanicDocument) -> str | None:
+    """A Tailwind preset extending the theme from @tokens, or None."""
+    if not doc.tokens:
+        return None
+    extend = json.dumps(doc.tokens.to_tailwind_config(), indent=2)
+    extend = extend.replace("\n", "\n    ")
+    return (
+        "// Tailwind preset from @tokens: presets: [require('./tailwind.tokens.js')]\n"
+        f"module.exports = {{\n  theme: {{\n    extend: {extend},\n  }},\n}};\n"
+    )
+
+
+def token_classes(style: dict[str, str]) -> list[str]:
+    """Tailwind classes for a node's token style (theme from @tokens)."""
+    classes: list[str] = []
+    for prop, name in style.items():
+        if prop == "pad":
+            classes.append(f"p-{name}")
+        elif prop == "gap":
+            classes.append(f"gap-{name}")
+        elif prop == "tone":
+            classes.append(f"bg-{name}")
+        elif prop == "ink":
+            classes.append(f"text-{name}")
+        elif prop == "type":
+            classes.extend([f"font-{name}", f"text-{name}"])
+        elif prop == "radius":
+            classes.append(f"rounded-{name}")
+        elif prop == "border":
+            classes.extend(["border", f"border-{name}"])
+        elif prop == "shadow":
+            classes.append(f"shadow-{name}")
+    return classes
+
+
+def token_style(style: dict[str, str], tokens: DesignTokens | None) -> dict[str, str]:
+    """React inline style (camelCase key -> CSS value) for a node's token style."""
+    out: dict[str, str] = {}
+    for prop, name in style.items():
+        if prop == "pad":
+            out["padding"] = f"var({spacing_var(name)})"
+        elif prop == "gap":
+            out["gap"] = f"var({spacing_var(name)})"
+        elif prop == "tone":
+            out["background"] = f"var({color_var(name)})"
+        elif prop == "ink":
+            out["color"] = f"var({color_var(name)})"
+        elif prop == "type":
+            out["fontFamily"] = f"var({type_var(name, 'family')})"
+            out["fontSize"] = f"var({type_var(name, 'size')})"
+            out["fontWeight"] = f"var({type_var(name, 'weight')})"
+            typo = next(
+                (t for t in (tokens.typography if tokens else []) if t.name == name),
+                None,
+            )
+            if typo is None or typo.line_height:
+                out["lineHeight"] = f"var({type_var(name, 'line-height')})"
+        elif prop == "radius":
+            out["borderRadius"] = f"var({radius_var(name)})"
+        elif prop == "border":
+            out["border"] = f"1px solid var({color_var(name)})"
+        elif prop == "shadow":
+            out["boxShadow"] = f"var({shadow_var(name)})"
+    return out
 
 
 def generate_react(
@@ -51,14 +136,18 @@ class ReactGenerator:
     def __init__(self, options: ReactOptions):
         self.options = options
         self.indent_str = " " * options.indent
+        self.tokens: DesignTokens | None = None
 
     def generate(self, doc: OphanicDocument) -> str:
         """Generate complete React code for the document."""
         parts: list[str] = []
+        self.tokens = doc.tokens
 
         # Imports
         if self.options.include_imports:
             parts.append("import React from 'react';")
+            if doc.tokens and self.options.token_mode == "css":
+                parts.append("import './tokens.css';")
             parts.append("")
 
         # Main component (from first/primary breakpoint)
@@ -124,19 +213,23 @@ class ReactGenerator:
         indent = self.indent_str * (depth + 1)
 
         if node.type == NodeType.COMPONENT_REF:
-            return f"{indent}<{self._to_component_name(node.name or 'Unknown')} />"
+            safe_name = self._to_component_name(node.name or "Unknown")
+            if node.style:
+                return f"{indent}<div{self._attrs(node, '')}><{safe_name} /></div>"
+            return f"{indent}<{safe_name} />"
 
         if node.type == NodeType.LABEL:
             # Simple label as a div
             content = self._escape_jsx(node.name or "")
-            return f'{indent}<div className="p-4">{content}</div>'
+            attrs = self._attrs(node, self._label_classes(node))
+            return f"{indent}<div{attrs}>{content}</div>"
 
         if node.type == NodeType.TABLE:
             return self._generate_table_jsx(node, depth)
 
         # Container
         classes = self._get_container_classes(node)
-        class_str = f' className="{classes}"' if classes else ""
+        class_str = self._attrs(node, classes)
 
         if not node.children:
             return f"{indent}<div{class_str} />"
@@ -162,21 +255,22 @@ class ReactGenerator:
 
         if node.type == NodeType.COMPONENT_REF:
             safe_name = self._to_component_name(node.name or "Unknown")
-            if proportion_class:
-                return f'{indent}<div className="{proportion_class}"><{safe_name} /></div>'
+            if proportion_class or node.style:
+                attrs = self._attrs(node, proportion_class)
+                return f"{indent}<div{attrs}><{safe_name} /></div>"
             return f"{indent}<{safe_name} />"
 
         if node.type == NodeType.LABEL:
             content = self._escape_jsx(node.name or "")
-            classes = f"p-4 {proportion_class}".strip()
-            return f'{indent}<div className="{classes}">{content}</div>'
+            classes = f"{self._label_classes(node)} {proportion_class}".strip()
+            return f"{indent}<div{self._attrs(node, classes)}>{content}</div>"
 
         # Container with children
         container_classes = self._get_container_classes(node)
         if proportion_class:
             container_classes = f"{proportion_class} {container_classes}".strip()
 
-        class_str = f' className="{container_classes}"' if container_classes else ""
+        class_str = self._attrs(node, container_classes)
 
         if not node.children:
             return f"{indent}<div{class_str} />"
@@ -187,6 +281,27 @@ class ReactGenerator:
         )
 
         return f"{indent}<div{class_str}>\n{children_jsx}\n{indent}</div>"
+
+    def _token_attrs(self, node: LayoutNode) -> tuple[str, str]:
+        """(extra classes, ` style={{...}}` attribute) for a node's tokens."""
+        if not node.style:
+            return "", ""
+        if self.options.token_mode == "tailwind":
+            return " ".join(token_classes(node.style)), ""
+        css = token_style(node.style, self.tokens)
+        body = ", ".join(f"{k}: '{v}'" for k, v in css.items())
+        return "", f" style={{{{ {body} }}}}"
+
+    def _attrs(self, node: LayoutNode, classes: str) -> str:
+        """className and style attributes for a node."""
+        extra, style_attr = self._token_attrs(node)
+        classes = f"{classes} {extra}".strip()
+        class_str = f' className="{classes}"' if classes else ""
+        return class_str + style_attr
+
+    def _label_classes(self, node: LayoutNode) -> str:
+        # A label's default padding gives way to a pad token
+        return "" if "pad" in node.style else "p-4"
 
     def _get_container_classes(self, node: LayoutNode) -> str:
         """Get Tailwind classes for a container node."""
