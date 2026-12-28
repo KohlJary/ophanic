@@ -225,6 +225,8 @@ set `OPHANIC_NO_SANDBOX=1` for pages you trust.
 ophanic atlas                          # map the app into layouts/atlas/
 ophanic atlas trace "send a message"   # one signal, end to end
 ophanic query impact getMembers        # what a change reaches
+ophanic query impact threads.id        # what deleting a row does: dies, goes null, blocks, dangles
+ophanic query relations                # links between tables nobody declared
 ophanic query orphans                  # code nothing seems to use (check before deleting)
 ```
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **Tables.** The atlas reads tables, columns and foreign keys (Drizzle, and SQL in JS/TS strings) and
+  joins them to the code on each table. `query impact TABLE` follows a delete through the cascades;
+  `query relations` draws a table's neighbours and lists links nobody declared. On Babelr: 98 of 98
+  keys and delete rules match its migrated database.
+- `query impact` on a table or other store used to find nothing upstream; it now reaches the code,
+  endpoints and pages that touch it. Joined tables count as touched.
+
 ## ophanic 1.3.0 · plugin 1.6.0 (2026-12-28)
 
 Merged: `library-rank` (the prompt's index ranked by the prompt), `see` (the built page as a tile

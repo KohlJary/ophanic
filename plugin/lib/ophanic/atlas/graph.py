@@ -131,7 +131,8 @@ class Graph:
         return seen
 
     def impact(self, nid: str, up_depth: int = 10, down_depth: int = 6) -> dict:
-        ups = self.up(nid, up_depth)
+        # a store is reached through the code that touches it
+        ups = self.up(nid, up_depth, kinds=UP_KINDS | {"touches"} if nid.startswith("store:") else UP_KINDS)
         downs = self.down(nid, down_depth, kinds=DOWN_KINDS - {"triggers"} | {"emits"}, through_events=False)
         # events reach their listeners (a group of their own, not "what it calls")
         listeners = set()

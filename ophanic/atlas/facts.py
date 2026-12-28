@@ -21,6 +21,7 @@ A file's facts are plain JSON:
     registries  `registerView({ id, label, View })` and friends
     plugin      `definePlugin({ id })` / a manifest's id
     strings     string-literal tokens (to tell whether a CSS class is used)
+    schema      tables, their columns and keys, and columns compared in queries (schema.py)
 """
 from __future__ import annotations
 
@@ -29,8 +30,9 @@ import re
 
 from ..library.jsscan import depth_map, expr_end, mask, match, match_angle, skip_ws, split_top
 from ..library.react import IDENT, _parse_init, parse_imports
+from .schema import extract_schema
 
-FACTS_VERSION = 12
+FACTS_VERSION = 13
 _I18N = re.compile(r"""\s*(?:i18n\.)?t\(\s*['"]([\w.:-]+)['"]\s*[,)]""")
 
 KEYWORDS = {"if", "for", "while", "switch", "catch", "function", "return", "typeof", "new", "await",
@@ -844,6 +846,9 @@ def extract(rel: str, text: str) -> dict:
     for f in fns_sorted:
         f.pop("start", None)
     facts["functions"] = fns_sorted
+    schema = extract_schema(text, m, line, match, split_top)
+    if schema:
+        facts["schema"] = schema
     return facts
 
 

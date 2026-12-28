@@ -20,6 +20,7 @@ from pathlib import Path
 
 from ..library.react import resolve_module
 from .facts import EVENT_SHAPE, IDENT
+from .schema import link_schema
 
 FRAMEWORKS = {
     "server": ["fastify (routes, register prefixes, addHook, decorate, plugin serverRoutes)",
@@ -183,6 +184,8 @@ class Atlas:
         self.fn_ids: dict[tuple[str, int], str] = {}
         self.side: dict[str, str] = {}
         self._summ: dict = {}
+        self.shared: list[dict] = []
+        self.compared: list[dict] = []  # columns compared across tables (schema.py)
         self.calls_out: dict[str, list] = defaultdict(list)  # fnid -> [(kind, target, line, extra)]
         self.unresolved_calls: dict[str, int] = defaultdict(int)
 
@@ -743,6 +746,7 @@ class Atlas:
         self.build_http()
         self.build_ws()
         self.build_pages()
+        link_schema(self)
         return self
 
     # ---- server: routes and their prefixes
@@ -972,6 +976,10 @@ class Atlas:
                         self._edge_keys.discard((me, sid, "touches"))
                         self.edge(me, sid, "emits" if kind == "ws" else "touches", line=c["l"],
                                   op=sink[3] if len(sink) > 3 else None)
+                        if sid.startswith("store:db:"):
+                            for jid in self.joined_tables(c):
+                                self.node(jid, "store", "db " + jid[9:])
+                                self.edge(me, jid, "touches", line=c["l"], op="join")
                     elif not t and not callee.startswith("new ") and callee not in _BUILTINS \
                             and root not in _BUILTIN_ROOTS and not re.match(r"set[A-Z]", root):
                         b = self.resolve_name(rel, idx, root)
@@ -994,6 +1002,13 @@ class Atlas:
             if t and t[0] == "fn":
                 return self.fid(t[1], t[2])
         return None
+
+    def joined_tables(self, c: dict) -> list[str]:
+        """The other tables one query reads: .innerJoin(actors, ...) and SQL JOINs."""
+        out = [mt.group(0) for meth, a in c.get("ch") or [] if meth.endswith("Join")
+               and (mt := re.match(IDENT, (a or "").strip()))]
+        out += re.findall(r"\bJOIN\s+([A-Za-z_]\w*)", c["a"][0]) if c["a"] else []
+        return [f"store:db:{t}" for t in dict.fromkeys(out)]
 
     def classify_sink(self, rel: str, idx: int, c: dict, side: str | None):
         callee = c["c"]
@@ -1347,6 +1362,7 @@ class Atlas:
         return {"version": 1, "root": self.root.name, "nodes": nodes, "edges": edges, "files": files,
                 "unresolved": {k: dedupe(v) for k, v in self.unresolved.items()},
                 "unresolved_calls": {"count": sum(self.unresolved_calls.values()), "top": top_unres},
+                **{k: v for k, v in (("compared", self.compared), ("shared", self.shared)) if v},
                 "frameworks": FRAMEWORKS, "conventions": {"plugin_prefix": self.plugin_prefix, **self.conventions}}
 
 

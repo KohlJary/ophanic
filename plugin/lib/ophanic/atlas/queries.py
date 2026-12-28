@@ -3,6 +3,10 @@ drawing of just that subgraph (or --json).
 
     impact X       everything upstream that reaches X (back to the elements and
                    pages) and everything downstream it touches: what breaks if X changes
+                   (for a table, or table.column: which rows die, empty or block when a
+                   row is deleted, and the code that reads them)
+    relations [T]  one table and its neighbours by key; with no table, every table and the
+                   columns that act like keys but aren't declared
     who-calls X    the functions and elements that call X
     who-hits EP    the client code (and the elements, pages) that hit an endpoint
     what-does X    X's whole chain, like trace, for any node
@@ -22,6 +26,7 @@ from collections import Counter, defaultdict
 from .graph import Graph, render_trace
 from .orphans import area
 from .render import Outline, ep_ref, page_ref, q, short
+from .schema import fallout, split_column, undeclared
 
 CAP = 12
 
@@ -61,7 +66,150 @@ def resolve(g: Graph, query: str) -> str | None:
     return hits[0] if hits else None
 
 
+def _tname(g: Graph, tid: str) -> str:
+    return g.nodes[tid]["name"].removeprefix("db ")
+
+
+def _rel_line(g: Graph, r: dict) -> str:
+    return f"{_tname(g, r['table'])}.{r['col']} → {_tname(g, r['to'])}.{r['to_col']} · {r['where']}"
+
+
+def _ghost_line(g: Graph, u: dict) -> str:
+    left = f"{_tname(g, u['table'])}.{u['col']}"
+    if u["why"] == "unknown":
+        return f"{left} → ? · {u['where']}"
+    how = {"compared": "compared at ", "shared": "same value at "}.get(u["why"])
+    how = how + u["at"][0] + (f" +{len(u['at']) - 1}" if len(u["at"]) > 1 else "") if how else "by name only"
+    return f"{left} → {_tname(g, u['to'])}.{u['to_col']} · {how}"
+
+
+_OPS = ["delete", "insert", "update", "select", "join"]
+
+
+def _op_order(op: str) -> tuple[int, str]:
+    return (_OPS.index(op) if op in _OPS else len(_OPS), op)
+
+
+def _touchers(g: Graph, tid: str) -> dict[str, list[str]]:
+    by = defaultdict(set)
+    for e in g.inc.get(tid, []):
+        if e["kind"] == "touches":
+            by[e.get("op") or "touch"].add(e["from"])
+    return {k: sorted(v) for k, v in by.items()}
+
+
+def _lines(items: list[str], cap: int = 30) -> list[str]:
+    return items[:cap] + ([f"+{len(items) - cap} more (--json for all)"] if len(items) > cap else [])
+
+
+def impact_table(g: Graph, tid: str, col: str | None) -> tuple[dict, str]:
+    """A table's impact: the delete, followed through the keys, then the code on every table it hits."""
+    fall = fallout(g, tid, col)
+    ghosts = [u for u in undeclared(g) if u["to"] in [tid, *fall["dead"]]]
+    hit = list(dict.fromkeys([tid, *fall["dead"], *(r["table"] for r in fall["nulled"])]))
+    code, ups = {}, defaultdict(set)
+    for t in hit:
+        code[t] = _touchers(g, t)
+        for k, ids in g.impact(t)["upstream"].items():
+            if k in ("page", "endpoint", "element"):
+                ups[k].update(ids)
+    name = _tname(g, tid) + (f".{col}" if col else "")
+    o = Outline(f"Impact of {name} · {g.where(tid)}")
+    if fall["blocked"]:
+        head = f"deleting a row FAILS while any of {len(fall['blocked'])} keys still point at it or at rows it cascades to"
+    else:
+        head = "deleting a row goes through"
+    o.box(0, "Impact", [head, f"when it does: rows die in {len(fall['dead'])} tables, {len(fall['nulled'])} columns go null, "
+                              f"{len(ghosts)} undeclared links may be left dangling"])
+    o.box(1, q(f"blocks the delete · {len(fall['blocked'])}"), _lines([_rel_line(g, r) + (" · unless that row dies too" if r["may_clear"] else "")
+                                                                       for r in fall["blocked"]]) or ["nothing"])
+    levels = defaultdict(list)
+    for r in fall["cascade"]:
+        levels[r["depth"]].append(r)
+    for d in sorted(levels):
+        o.box(1, q(f"dies with it · step {d} · {len(levels[d])}"), _lines([_rel_line(g, r) for r in levels[d]]))
+    if fall["nulled"]:
+        o.box(1, q(f"goes null · {len(fall['nulled'])}"),
+              _lines([_rel_line(g, r) + (" · but NOT NULL" if _col(g, r)["req"] else "") for r in fall["nulled"]]))
+    if ghosts:
+        o.box(1, q(f"left dangling: no key declared · {len(ghosts)}"), _lines([_ghost_line(g, u) for u in ghosts]))
+    o.box(1, q("code on these tables"))
+    for t in hit:
+        ops = code[t]
+        if not ops:
+            continue
+        o.box(2, q(_tname(g, t)), _lines([f"{op}: {g.label(f)} · {g.where(f)}" for op in sorted(ops, key=_op_order) for f in ops[op]],
+                                         CAP if t != tid else 30))
+    for k, title in (("endpoint", "endpoints"), ("page", "pages")):
+        ids = sorted(ups[k])
+        if ids:
+            o.box(1, q(f"{title} · {len(ids)}"), _items(g, ids))
+    data = {"target": tid, "column": col, "where": g.where(tid), **fall, "undeclared": ghosts, "code": code,
+            "upstream": {k: sorted(v) for k, v in ups.items()}}
+    return data, o.render()
+
+
+def _col(g: Graph, r: dict) -> dict:
+    c = next(c for c in g.nodes[r["table"]]["columns"] if c["key"] == r["col"])
+    return {"req": c.get("req", False)}
+
+
+def relations(g: Graph, query: str = "") -> tuple[dict, str]:
+    tabs = sorted(n for n in g.nodes if "columns" in g.nodes[n])
+    if not tabs:
+        return {"error": "no table declarations found"}, "relations: no tables found (it reads Drizzle tables and SQL in JS/TS)\n"
+    ghosts = undeclared(g)
+    if not query:
+        keys = [e for e in g.data["edges"] if e["kind"] == "references"]
+        into = Counter(e["to"] for e in keys)
+        rules = Counter(e["on_delete"] for e in keys)
+        o = Outline(f"Tables · {len(tabs)} · {len(keys)} keys")
+        o.box(0, "Relations", [f"{len(keys)} declared keys: " + ", ".join(f"{v} {k}" for k, v in rules.most_common()),
+                               "one table's neighbours: ophanic query relations TABLE"])
+        o.box(1, q("most pointed at"), [f"{_tname(g, t)} · {n} keys" for t, n in into.most_common(8)])
+        for why, title in (("compared", "act like keys, not declared (compared in code)"),
+                           ("shared", "looked up by the same value as a table's id"), ("named", "look like keys by name only"), ("unknown", "ids that point nowhere we can see")):
+            us = [u for u in ghosts if u["why"] == why]
+            if us:
+                o.box(1, q(f"{title} · {len(us)}"), _lines([_ghost_line(g, u) for u in us], 40))
+        return {"tables": tabs, "keys": keys, "undeclared": ghosts}, o.render()
+    tid, _ = split_column(g, query)
+    if not tid:
+        return {"error": f"no table matches {query!r}"}, f"relations {query}: no such table\n"
+    out = [e for e in g.out.get(tid, []) if e["kind"] == "references"]
+    inc = [e for e in g.inc.get(tid, []) if e["kind"] == "references"]
+    o = Outline(f"{_tname(g, tid)} · {g.where(tid)}")
+
+    def group(depth, title, edges, side):
+        by = defaultdict(list)
+        for e in edges:
+            by[e[side]].append(f"{e['col']}" + (f" → {e['to_col']}" if e["to_col"] != "id" else ""))
+        o.grid(depth, q(f"{title} · {len(by)}"), [(q(_tname(g, t)), cs, False) for t, cs in sorted(by.items())])
+    owners = [e for e in out if e["on_delete"] == "cascade"]
+    others = [e for e in out if e["on_delete"] != "cascade"]
+    if owners:
+        group(0, "belongs to (dies with)", owners, "to")
+    if others:
+        group(0, "points at", others, "to")
+    cols = g.nodes[tid]["columns"]
+    o.box(0, q(f"▶ {_tname(g, tid)} · {len(cols)} columns"),
+          [c["key"] + f" {c['type']}" + (" key" if c.get("pk") else "") + ("" if c.get("req") else " null")
+           + (f" → {c['fk']}" if c.get("fk") else "") for c in cols])
+    for rule, title in (("cascade", "owns (they die with it)"), ("set null", "let go of (key goes null)"),
+                        (None, "blocks its delete")):
+        es = [e for e in inc if (e["on_delete"] == rule if rule else e["on_delete"] not in ("cascade", "set null"))]
+        if es:
+            group(0, title, es, "from")
+    near = [u for u in ghosts if tid in (u["table"], u["to"])]
+    if near:
+        o.box(0, q(f"not declared · {len(near)}"), _lines([_ghost_line(g, u) for u in near]))
+    return {"table": tid, "columns": cols, "points_at": out, "pointed_at_by": inc, "undeclared": near}, o.render()
+
+
 def impact(g: Graph, query: str) -> tuple[dict, str]:
+    tid, col = split_column(g, query)
+    if tid:
+        return impact_table(g, tid, col)
     nid = resolve(g, query)
     if not nid:
         return {"error": f"nothing in the atlas matches {query!r}"}, f"impact {query}: nothing in the atlas matches\n"
@@ -375,7 +523,7 @@ def layer_leaks(g: Graph, limit: int = 40) -> tuple[dict, str]:
     return {"findings": findings}, o.render()
 
 
-KINDS = {"impact": 1, "who-calls": 1, "who-hits": 1, "what-does": 1, "path": 2, "orphans": 0, "dead": 0,
+KINDS = {"impact": 1, "relations": 0, "who-calls": 1, "who-hits": 1, "what-does": 1, "path": 2, "orphans": 0, "dead": 0,
          "dupes-flow": 0, "hotspots": 0, "layer-leaks": 0}
 
 
@@ -383,6 +531,8 @@ def run(g: Graph, kind: str, args: list[str], opts: dict | None = None) -> tuple
     opts = opts or {}
     if kind == "impact":
         return impact(g, " ".join(args))
+    if kind == "relations":
+        return relations(g, " ".join(args))
     if kind == "who-calls":
         return who_calls(g, " ".join(args))
     if kind == "who-hits":

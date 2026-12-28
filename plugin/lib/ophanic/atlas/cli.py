@@ -32,9 +32,9 @@ def add_parsers(subparsers) -> None:
 
     qp = subparsers.add_parser(
         "query",
-        help="Ask the atlas: impact, who-calls, who-hits, what-does, path, orphans, dupes-flow, hotspots, layer-leaks",
+        help="Ask the atlas: impact, relations, who-calls, who-hits, what-does, path, orphans, dupes-flow, hotspots, layer-leaks",
     )
-    qp.add_argument("kind", help="impact | who-calls | who-hits | what-does | path | orphans | dupes-flow | hotspots | layer-leaks")
+    qp.add_argument("kind", help="impact | relations | who-calls | who-hits | what-does | path | orphans | dupes-flow | hotspots | layer-leaks")
     qp.add_argument("args", nargs="*")
     qp.add_argument("--json", action="store_true")
     qp.add_argument("--confidence", choices=["high", "low"])
