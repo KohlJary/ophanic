@@ -52,7 +52,7 @@ agree on it with the user, build from it, and keep it.
 ```
 
 - Each box is its own `┌─┐ │ └─┘`; nesting is containment, boxes side by side are a row, boxes stacked are a column.
-- **Don't share walls** (`├ ┬ ┴ ┼` grids). The parser reads only the first box of a shared-wall grid today, even though SPEC.md shows that style. Give every box its own corners, one space apart.
+- **Shared walls parse** (`├ ┬ ┴ ┤ ┼` grids, as SPEC.md draws them): every cell is its own box, and a header over a sidebar | content split comes out as a column holding a row. Both styles are fine, and they mix: separate boxes beside a grid or inside its cells. The one thing that won't flatten into rows and columns is a pinwheel (cells that interlock with no wall running clean across), so give that one separate boxes.
 - `◆Name` labels a component. Plain text in a box is placeholder content.
 - `@name` starts a breakpoint or state. `# Title` heads the file.
 - Full spec: `SPEC.md` in the Ophanic repository.
