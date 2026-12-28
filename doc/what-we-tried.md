@@ -10,7 +10,7 @@ This is the whole list, misses included. We wrote each bet down before running i
 
 **It knows what you already have.** Over a ten-ticket build in a real codebase, Haiku 5.5 with the hooks on left about a third fewer duplicate components (3.8 against 5.7 per run) at 58% of the cost. That's three runs a side, and it missed our own bar, which was 40% fewer.
 
-**It knows what's wired to what.** `ophanic atlas` maps a 441-file app in about five seconds with no model involved, and its table map matched all 98 foreign keys in the real database. Checking that map is how we found that deleting a file could delete its chat and leave the chat's message behind, pointing at nothing. On eight database tickets the model was already right 99.7% of the time without it. With it, the work cost 37% less. We hadn't bet on cost, so treat that as a lead until we do.
+**It knows what's wired to what.** `ophanic atlas` maps a 441-file app in about five seconds with no model involved, and its table map matched all 98 foreign keys in the real database. Checking that map is how we found that deleting a file could delete its chat and leave the chat's message behind, pointing at nothing. On eight database tickets the model was already right 99.7% of the time without it. With it, the work cost 37% less. We hadn't bet on cost, so treat that as a lead until we do. We think there's more here. All our tests used an app the model could already search its way through, and the place a map should matter is a system too big or too old for that.
 
 **It changes a drawing by saying what moved.** `ophanic edit` takes `move People left of Inbox` and redraws. In a small check, a change took about 7 seconds, against 13 to 15 to change the page itself.
 
