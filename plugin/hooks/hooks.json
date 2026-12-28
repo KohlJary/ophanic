@@ -6,6 +6,9 @@
     "UserPromptSubmit": [
       {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/nudge.py\" prompt", "timeout": 8}]}
     ],
+    "PreToolUse": [
+      {"matcher": "Write|Edit|MultiEdit", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/nudge.py\" pre", "timeout": 5}]}
+    ],
     "PostToolUse": [
       {"matcher": "Write|Edit|MultiEdit", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/nudge.py\" post", "timeout": 5}]}
     ]

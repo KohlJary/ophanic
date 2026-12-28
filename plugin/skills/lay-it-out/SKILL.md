@@ -65,6 +65,13 @@ that already parse. Edit the outline, not the boxes.
 └──────────────────────────────────────┘ └───────────────────┘ └────────────┘
 ```
 
+## A codebase's signal web: the atlas
+
+For a full-stack app, don't draw its structure by hand: `python3 "${CLAUDE_PLUGIN_ROOT}/bin/ophanic" atlas`
+maps it (sitemap → page views → endpoints → call trees → stores, linked by `◆Name ▸`), and
+`ophanic query impact X` / `ophanic atlas trace X` draw just the part you're about to touch. Ask it
+before changing shared code, and `ophanic query orphans` before a cleanup.
+
 ## Not for
 
 A single fact, a short list where order is all there is (number it), or prose that argues
