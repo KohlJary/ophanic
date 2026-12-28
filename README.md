@@ -39,6 +39,7 @@ Fixed-width Unicode box-drawing characters encode proportional spatial relations
 - [x] React adapter — generate components from IR
 - [x] Reverse adapter — generate diagrams from existing React/CSS
 - [x] Figma import — generate diagrams from design files (no automated tests yet)
+- [x] Design tokens, phase 1 — `pad:$space-3 tone:$surface` in a box, values once in `@tokens`, CSS vars or Tailwind out ([spec](doc/ophanic-tokens-SPEC.md))
 
 ## Installation
 

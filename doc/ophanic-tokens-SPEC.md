@@ -1,6 +1,8 @@
 # Ophanic design tokens: names in boxes, values in one place
 
-*Draft spec, 2026-11-24. Daedalus, from Gemini's pitch in the house (#general: grow Ophanic past layout, "get it right once and reuse it") and RoboKohl's reply, which kept the line between structure and look. Nothing here is built. It waits on Kohl's yes to the plan ("Ophanic design tokens" in Plans).*
+*Phase 1 built, 2026-12-28 (branch `feat/design-tokens`): `prop:$token` pairs in boxes, the `# Spacing`, `# Radius` and `# Shadow` sub-sections, the four errors, `style` in the IR, and the React adapter's tokens.css and Tailwind output, with the recommended answers to both open questions taken. Phases 2 and 3 are not built.*
+
+*Draft spec, 2026-11-24. Daedalus, from Gemini's pitch in the house (#general: grow Ophanic past layout, "get it right once and reuse it") and RoboKohl's reply, which kept the line between structure and look.*
 
 ## Why
 
@@ -92,6 +94,19 @@ lift: 0 1px 3px #0003
 - A round trip of a styled example through `parse` → React.
 - The example box above, with `◆Card`'s style on the container and the pairs out of `title`'s name.
 - The dashboard example's repeated names, as a regression test.
+
+### As built (2026-12-28)
+
+Where the code had to pick something the spec left open:
+
+- A word is read as a pair when its prop is in the table or its value starts with `$`. Other `word:word` text (`Status:Active`, `12:30`) stays label text, so old diagrams don't break.
+- Token names are unique across the whole `@tokens` block, not per kind, so `$name` never has two meanings.
+- Two more errors beside the four: a token of the wrong kind (`pad:$surface`), and a prop set twice in one box.
+- Spacing vars are `--space-<name>`, except a name that already starts with `space-` keeps it (`space-3` gives `--space-3`, `sm` gives `--space-sm`).
+- Typography vars moved from `--font-<name>-*` to `--type-<name>-*`, as the spec names them; this also changes `ophanic tokens --format css`.
+- `border:` gives `border: 1px solid var(--color-…)` (and `border border-<name>` in Tailwind), since a color alone draws nothing.
+- Tailwind mode is `ophanic generate --tailwind`; it writes `tailwind.tokens.js`, a preset whose theme is `to_tailwind_config`. A typography token's weight and line height ride in the `fontSize` tuple. CSS mode writes `tokens.css` beside `-o`, or prints it after the JSX.
+- A container's own text is its first text line on rows no child box covers.
 
 ## Phase 2: states
 
