@@ -197,3 +197,21 @@ def test_session_hook_unchanged(tmp_path):
     r = subprocess.run([sys.executable, str(PLUGIN / "hooks" / "nudge.py"), "session"],
                        capture_output=True, text=True, timeout=10)
     assert json.loads(r.stdout)["hookSpecificOutput"]["hookEventName"] == "SessionStart"
+
+
+def test_vendored_see_runs_or_says_it_needs_a_browser(tmp_path):
+    """see is stdlib-only (it drives a system Chromium itself), so the vendored copy runs it;
+    with no browser on PATH it says so in one line instead of failing."""
+    plugin = isolated_plugin(tmp_path, vendored=True)
+    env = clean_env(tmp_path)
+    page = tmp_path / "p.html"
+    page.write_text('<header data-c="Top">hi</header>')
+    r = subprocess.run([sys.executable, "-I", str(plugin / "bin" / "ophanic"), "see", "--help"],
+                       capture_output=True, text=True, env=env, cwd=tmp_path, timeout=30)
+    assert r.returncode == 0 and "--against" in r.stdout
+    r = subprocess.run([sys.executable, "-I", str(plugin / "bin" / "ophanic"), "see", str(page)],
+                       capture_output=True, text=True, env=env, cwd=tmp_path, timeout=60)
+    if r.returncode == 3:   # no browser on this PATH (the usual case here: PATH is python3 alone)
+        assert r.stdout.strip().startswith("ophanic see needs a headless browser")
+    else:                   # Playwright was importable after all
+        assert r.returncode == 0 and "A Top" in r.stdout
