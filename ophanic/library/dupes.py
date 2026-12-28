@@ -147,7 +147,8 @@ def find_dupes(lib: Library, bar: float = BAR, limit: int | None = None) -> list
             "confidence": round(conf, 2),
             "why": "; ".join(why) or "similar",
             "contract": family,
-            "keeper": {"name": keeper.name, "path": keeper.path, "imported_by": keeper.imported_by or 0},
+            "keeper": {"name": keeper.name, "path": keeper.path, "imported_by": keeper.imported_by or 0,
+                       "export": keeper.export, "props": keeper.props_required_first(limit=8, types=True)},
             "members": [
                 {"name": c.name, "path": c.path, "props": c.props_text(limit=8), "imported_by": c.imported_by or 0}
                 for c in mem
@@ -188,7 +189,8 @@ def _member_lines(g: dict, keeper_note: bool) -> list[str]:
     for m in g["members"]:
         keep = ""
         if keeper_note and (m["name"], m["path"]) == (g["keeper"]["name"], g["keeper"]["path"]):
-            keep = "  <- keep (most imported)"
+            exp = g["keeper"].get("export")
+            keep = "  <- keep (most imported" + (f", {exp} export" if exp else "") + ")"
         props = f" props: {m['props']}" if m["props"] else ""
         out.append(f"   ◆{m['name']} ({m['path']}){props} · imported by {m['imported_by']}{keep}")
     return out
@@ -229,7 +231,8 @@ def render_markdown(groups: list[dict]) -> str:
         out += ["None found.", ""]
     for n, g in enumerate(dup, 1):
         out.append(f"## {n}. " + " / ".join(f"◆{m['name']}" for m in g["members"]) + f" ({g['confidence']:.2f})")
-        out += ["", f"Why: {g['why']}. Keeper: ◆{g['keeper']['name']} ({g['keeper']['path']}).", ""]
+        out += ["", f"Why: {g['why']}. Keeper: ◆{g['keeper']['name']} ({g['keeper']['path']}"
+                f"{', ' + g['keeper']['export'] + ' export' if g['keeper'].get('export') else ''}).", ""]
         for m in g["members"]:
             props = f", props: {m['props']}" if m["props"] else ""
             out.append(f"- ◆{m['name']} `{m['path']}`{props}, imported by {m['imported_by']}")

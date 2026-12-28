@@ -219,33 +219,14 @@ def _save_seen(root: Path, session: str, seen: set[str]) -> None:
     p.write_text(json.dumps(sorted(seen)), encoding="utf-8")
 
 
-def compact_line(c) -> str:
-    """An index line for the prompt: fewer props and a shorter purpose."""
-    where = c.path + (", default" if c.export == "default" else "")
-    line = f"◆{c.name} ({where})"
-    props = c.props_text(limit=5)
-    if props:
-        line += f" props: {props}"
-    purpose = c.purpose if len(c.purpose) <= 70 else c.purpose[:69].rsplit(" ", 1)[0] + "…"
-    return f"{line}: {purpose}" if purpose else line
-
-
-def capped_index(lib: Library, cap: int = INJECT_CAP) -> str:
-    """The library for the prompt, most-imported first (the shared pieces are
-    the ones to reuse), cut at about cap characters, saying how many were left out."""
-    comps = sorted(lib.components, key=lambda c: (-(c.imported_by or 0), c.name.lower(), c.path))
-    out, used = [], 0
-    for c in comps:
-        ln = compact_line(c)
-        if used + len(ln) + 1 > cap:
-            break
-        out.append(ln)
-        used += len(ln) + 1
-    dropped = len(comps) - len(out)
-    if dropped:
-        where = lib.location.parent / LIBRARY_MD if lib.location else LIBRARY_MD
-        out.append(f"(+{dropped} more components not shown, the least imported; all of them are in {where})")
-    return "\n".join(out)
+def capped_index(lib: Library, cap: int = INJECT_CAP, prompt: str = "") -> str:
+    """The library for the prompt, cut at about cap characters: the building
+    blocks first, then the components most related to the prompt (see rank.py),
+    saying how many were left out."""
+    from .rank import ranked_index
+    where = lib.location.parent / LIBRARY_MD if lib.location else LIBRARY_MD
+    text, _ = ranked_index(lib.components, prompt, cap, str(where))
+    return text
 
 
 def heads_up(lib: Library, root: Path, session: str) -> str | None:
@@ -256,12 +237,16 @@ def heads_up(lib: Library, root: Path, session: str) -> str | None:
     fresh = [g for g in groups if group_key(g) not in seen][:HEADS_UP_MAX]
     if not fresh:
         return None
+    by_key = {(c.name, c.path): c for c in lib.components}
     lines = []
     for g in fresh:
         names = " / ".join(f"◆{m['name']} ({m['path']})" for m in g["members"])
         k = g["keeper"]
         if k["imported_by"]:
             advice = f"Reuse the keeper (◆{k['name']}, imported {k['imported_by']}×)"
+            kc = by_key.get((k["name"], k["path"]))
+            if kc is not None:
+                advice += f": {kc.usage_note()}"
         else:
             advice = "None of them is imported elsewhere, so there's no clear keeper: look before building another"
         lines.append(f"Heads up: these look like the same component built more than once: {names}. "
@@ -271,7 +256,7 @@ def heads_up(lib: Library, root: Path, session: str) -> str | None:
     return "\n".join(lines)
 
 
-def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_MS) -> str:
+def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_MS, prompt: str = "") -> str:
     """The library context for a UI prompt in cwd, or '' when there's nothing to say."""
     root = project_root(cwd)
     lib, status, n = ensure(root, budget_ms)
@@ -286,7 +271,7 @@ def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_
     if hu:
         parts.append(hu)
     parts.append(REUSE_LINE)
-    parts.append(capped_index(lib))
+    parts.append(capped_index(lib, prompt=prompt))
     if status == "too_big":
         parts.append(f"(This index may be stale: {n} files is too many to rescan on every prompt; "
                      f"run /ophanic:library to refresh it.)")
@@ -336,7 +321,8 @@ def post_write_context(file_path: Path, cwd: Path | None = None, text: str | Non
         if best:
             s, other, why = best
             notes.append(f"You just created ◆{c.name}; ◆{other.name} ({other.path}) looks like the same "
-                         f"thing ({'; '.join(why) or 'similar'}). Reuse it unless there's a reason, and say the reason.")
+                         f"thing ({'; '.join(why) or 'similar'}). Reuse it unless there's a reason, and say the "
+                         f"reason. To reuse it: {other.usage_note()}.")
     return "\n".join(notes)
 
 

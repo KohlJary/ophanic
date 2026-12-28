@@ -6,6 +6,7 @@ import time
 
 from ophanic.cli import main
 from ophanic.library import auto
+from ophanic.library.rank import HEADER
 from ophanic.library.core import LIBRARY_JSON
 
 
@@ -18,7 +19,7 @@ def bump(path):
 
 def test_cache_by_default_outside_the_repo(app, tmp_path):
     ctx = auto.prompt_context(app, "s")
-    assert "◆Button (src/components/Button.tsx)" in ctx
+    assert "src/components/\n" in ctx and "\n◆Button props: " in ctx
     cdir = auto.cache_dir(app)
     assert cdir.parent == tmp_path / "cache" / "ophanic"
     assert (cdir / LIBRARY_JSON).is_file() and (cdir / "library.md").is_file()
@@ -101,8 +102,11 @@ def test_prompt_context_leads_with_heads_up_then_reuse_line(app):
     assert lines[0].startswith("Heads up: these look like the same component built more than once: "
                                "◆MessageItem (src/components/MessageItem.tsx) / ◆ChatBubble")
     assert "Reuse the keeper (◆MessageItem, imported 1×)" in lines[0]
+    assert "`import { MessageItem }` from src/components/MessageItem.tsx (a named export" in lines[0]
+    assert "props: message: Message, onReply?: () => void" in lines[0]   # required first, with types
     assert lines[1] == auto.REUSE_LINE
-    assert lines[2].startswith("◆Button ")                 # most imported first
+    assert lines[2] == HEADER
+    assert lines[3] == "src/components/"
 
 
 def test_heads_up_once_per_session(app):
@@ -117,7 +121,7 @@ def test_index_is_capped_with_a_dropped_count(app):
     text = auto.capped_index(lib, cap=300)
     assert len(text) < 300 + 200
     assert text.splitlines()[-1].startswith("(+") and "more components not shown" in text
-    shown = len(text.splitlines()) - 1
+    shown = sum(1 for ln in text.splitlines() if ln.startswith("◆"))
     assert f"(+{11 - shown} more" in text
     assert "more components not shown" not in auto.capped_index(lib)   # 11 fit in 4k
 
@@ -149,7 +153,8 @@ def test_post_write_catches_a_rebuilt_component(app):
     assert ctx.startswith("You just created ◆MessageCard; ◆MessageItem (src/components/MessageItem.tsx) "
                           "looks like the same thing") or \
         ctx.startswith("You just created ◆MessageCard; ◆ChatBubble (src/components/ChatBubble.tsx) looks like the same thing")
-    assert ctx.endswith("Reuse it unless there's a reason, and say the reason.")
+    assert "Reuse it unless there's a reason, and say the reason. To reuse it: `import { " in ctx
+    assert "(a named export, not default); props: message: Message" in ctx
     assert took < 0.2
 
 

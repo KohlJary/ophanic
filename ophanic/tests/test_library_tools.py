@@ -198,10 +198,12 @@ def test_dupes_ignores_siblings_with_different_contracts(tmp_path):
 
 def test_dupes_cli_text_and_json_write_nothing(app, capsys):
     code, out, _ = run(capsys, "dupes")
-    assert code == 0 and "◆MessageItem / ◆ChatBubble" in out and "<- keep (most imported)" in out
+    assert code == 0 and "◆MessageItem / ◆ChatBubble" in out and "<- keep (most imported, named export)" in out
     code, out, _ = run(capsys, "library", "--dupes", "--json")
     groups = json.loads(out)
-    assert groups[0]["keeper"] == {"name": "MessageItem", "path": "src/components/MessageItem.tsx", "imported_by": 1}
+    assert groups[0]["keeper"] == {"name": "MessageItem", "path": "src/components/MessageItem.tsx", "imported_by": 1,
+                                  "export": "named",
+                                  "props": "message: Message, onReply?: () => void, compact?: boolean"}
     assert not (app / "layouts").exists()
 
 

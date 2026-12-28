@@ -44,7 +44,8 @@ def ophanic_hook(event: str, data: dict, timeout: float) -> str:
             resolve.import_vendored()
             from ophanic.library import auto
             if event == "prompt":
-                return auto.prompt_context(Path(data.get("cwd") or "."), data.get("session_id", ""))
+                return auto.prompt_context(Path(data.get("cwd") or "."), data.get("session_id", ""),
+                                          prompt=data.get("prompt") or "")
             fp = (data.get("tool_input") or {}).get("file_path")
             return auto.post_write_context(Path(fp)) if fp else ""
         out = runner.run(["hook", event], input=json.dumps(data), timeout=timeout)
