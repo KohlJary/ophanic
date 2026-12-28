@@ -121,7 +121,7 @@ def counts(data: dict) -> dict:
     comps = sum(1 for n in data["nodes"] if n.get("component"))
     els = c.get("element", 0)
     return {"pages": c.get("page", 0), "components": comps, "elements": els, "endpoints": c.get("endpoint", 0),
-            "functions": c.get("function", 0) - comps, "stores": c.get("store", 0), "ws_events": c.get("event", 0),
+            "functions": c.get("function", 0) - comps, "stores": c.get("store", 0), "tables": sum(1 for n in data["nodes"] if "columns" in n), "ws_events": c.get("event", 0),
             "edges": len(data["edges"]),
             "hits": sum(1 for e in data["edges"] if e["kind"] == "hits"),
             "unresolved": {k: len(v) for k, v in data["unresolved"].items()},

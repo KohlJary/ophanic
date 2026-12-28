@@ -283,6 +283,10 @@ def session(data: dict) -> str:
         line = (f"This project has an Ophanic atlas ({summ['pages']} pages, {summ['endpoints']} endpoints, "
                 f"{summ['functions']} functions): ask `ophanic query impact X` before changing shared code, "
                 f"`ophanic atlas trace X` to follow a signal end to end.")
+        if summ.get("tables"):
+            line += (f" It knows {summ['tables']} database tables: `ophanic query impact TABLE` says which rows a delete "
+                     f"kills, empties, blocks or strands and what code uses each table; `ophanic query relations` lists "
+                     f"links between tables that no foreign key declares.")
     else:
         line = ("This project has an Ophanic atlas: ask `ophanic query impact X` before changing shared code, "
                 "`ophanic atlas trace X` to follow a signal end to end.")

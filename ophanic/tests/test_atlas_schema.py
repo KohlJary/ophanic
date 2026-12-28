@@ -81,3 +81,14 @@ def test_queries_draw_and_reach_the_endpoints(g):
         _, text = run(g, "relations", args)
         parse(text)
     assert "error" in run(g, "relations", ["nope"])[0]
+
+
+def test_the_session_hint_says_the_tables_are_there(tmp_path, monkeypatch):
+    import shutil
+    from ophanic.atlas import atlas_dir, hooks
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    app = tmp_path / "shop"
+    shutil.copytree(FIXTURE, app)
+    (app / ".git").mkdir()
+    make(app, atlas_dir(app, auto=True), drawings=False, orphans=False)
+    assert "knows 6 database tables" in hooks.session({"cwd": str(app)})
