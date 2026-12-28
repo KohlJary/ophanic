@@ -47,7 +47,15 @@ that already parse. Edit the outline, not the boxes.
 4. **Read it back before you act on it.** The drawing is where you notice the orphan sitting
    outside every box, the column that's all one person's, the box that's empty. Say what the
    shape shows. That's the point of drawing it.
-5. **Keep it if it's a map.** A drawing that stays true (a project map, a memory layout) goes
+5. **A drawing is a view, not a store.** It shows the present along the axes you drew, and
+   drops everything else: the second "belongs to" that containment couldn't hold, and all
+   history. When you're tracking state over time (a triage, a long session, notes you'll
+   read cold later), keep the facts flat, one line per thing with every field
+   (`id · project · parent · owner · status`) plus a log of changes, and redraw the map from
+   them when you need to see the shape. Don't hand-edit a big drawing as your only memory.
+   (Measured: a fresh model answering from its own hand-kept drawing scored 82% against 99%
+   from flat notes on the same 40-turn triage. With the conversation in context they tied.)
+6. **Keep it if it's a map.** A drawing that stays true (a project map, a memory layout) goes
    in the repo next to what it describes, and changes when that changes. A one-off sort can live
    in the conversation.
 
