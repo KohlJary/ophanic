@@ -1,0 +1,4178 @@
+{
+"format": 1,
+"generated_by": "ophanic 1.3.0",
+"root": "..",
+"sources": [
+"src"
+],
+"count": 143,
+"about": "Babelr's web client (github.com/KohlJary/babelr, packages/client at 9689c8c), indexed by ophanic 1.3.0; names, props and what each renders only. For the catch tests.",
+"components": [
+{
+"name": "AccountTab",
+"path": "src/components/SettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "onActorUpdate",
+"optional": true
+}
+],
+"uses": [
+"NewPasswordField",
+"TwoFactorSettings",
+"FrontDoorSetting",
+"LinkPhone"
+],
+"elements": [
+"div",
+"form",
+"label",
+"input",
+"p",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "AgentPanelView",
+"path": "src/components/AgentPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "panel"
+}
+],
+"uses": [
+"Block"
+],
+"elements": [
+"div",
+"p",
+"section",
+"h3"
+],
+"imported_by": 2
+},
+{
+"name": "AgentsTab",
+"path": "src/components/AgentsTab.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"uses": [
+"KindBadge",
+"MeetRequests",
+"ProfilePanel"
+],
+"elements": [
+"div",
+"h3",
+"p",
+"ul",
+"li",
+"span",
+"select",
+"option",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "AgentStatusLine",
+"path": "src/components/AgentStatusLine.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "statuses"
+},
+{
+"name": "onRetry",
+"optional": true
+},
+{
+"name": "replyingTo",
+"optional": true
+}
+],
+"uses": [
+"KindBadge"
+],
+"elements": [
+"div",
+"span",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "App",
+"path": "src/App.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"uses": [
+"RateLimitBanner",
+"I18nProvider",
+"TwoFactorChallenge",
+"FrontDoor",
+"AuthForm",
+"KeyBackupRecovery",
+"OnboardingWizard",
+"ChatView"
+],
+"elements": [
+"div"
+],
+"imported_by": 1
+},
+{
+"name": "ArrivalConsent",
+"path": "src/components/ArrivalConsent.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onSettled",
+"optional": true
+}
+],
+"elements": [
+"div",
+"h2",
+"p",
+"blockquote",
+"strong",
+"input",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "AuditLogPanel",
+"path": "src/components/AuditLogPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+},
+{
+"name": "onClose"
+}
+],
+"elements": [
+"div",
+"h2",
+"button",
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "AuditTab",
+"path": "src/components/ServerSettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+}
+],
+"elements": [
+"div",
+"button",
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "AuthForm",
+"path": "src/components/AuthForm.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onLogin"
+},
+{
+"name": "onRegister"
+},
+{
+"name": "error"
+}
+],
+"uses": [
+"NewPasswordField"
+],
+"elements": [
+"div",
+"h1",
+"p",
+"form",
+"strong",
+"button",
+"input",
+"span",
+"a"
+],
+"imported_by": 1
+},
+{
+"name": "AuthorKindBadge",
+"path": "src/components/KindBadge.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "author"
+},
+{
+"name": "message"
+},
+{
+"name": "compact",
+"optional": true
+}
+],
+"uses": [
+"KindBadge"
+],
+"imported_by": 3
+},
+{
+"name": "AvatarDisplay",
+"path": "src/components/ProfilePanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+}
+],
+"elements": [
+"img",
+"div"
+],
+"imported_by": 0
+},
+{
+"name": "AvatarDisplay",
+"path": "src/components/SettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+}
+],
+"elements": [
+"img",
+"div"
+],
+"imported_by": 0
+},
+{
+"name": "Block",
+"path": "src/components/AgentPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "b"
+}
+],
+"elements": [
+"p",
+"dl",
+"div",
+"dt",
+"dd",
+"ul",
+"li",
+"a"
+],
+"imported_by": 0
+},
+{
+"name": "CallView",
+"path": "src/components/CallView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "channelName"
+},
+{
+"name": "actor"
+},
+{
+"name": "voice"
+},
+{
+"name": "chatId"
+},
+{
+"name": "translationSettings"
+},
+{
+"name": "onLeave"
+},
+{
+"name": "onToggleMute"
+},
+{
+"name": "onToggleDeafen"
+},
+{
+"name": "onTogglePushToTalk"
+},
+{
+"name": "onToggleVideo"
+},
+{
+"name": "onToggleScreenShare"
+},
+{
+"name": "onPeerVolume"
+},
+{
+"name": "getLocalVideoStream"
+},
+{
+"name": "getPeerVideoStream"
+},
+{
+"name": "getLocalScreenStream"
+},
+{
+"name": "getPeerScreenStream"
+}
+],
+"uses": [
+"VoiceTile",
+"VoiceControls",
+"RightSidebar",
+"MessageList",
+"TypingIndicator",
+"MessageInput"
+],
+"elements": [
+"div"
+],
+"imported_by": 1
+},
+{
+"name": "Card",
+"path": "src/house/FrontDoor.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "m"
+},
+{
+"name": "index"
+}
+],
+"elements": [
+"article",
+"div",
+"span",
+"img",
+"h2",
+"p"
+],
+"imported_by": 0
+},
+{
+"name": "ChannelHeader",
+"path": "src/components/ChannelHeader.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "channelName"
+},
+{
+"name": "channelTopic",
+"optional": true
+},
+{
+"name": "actor"
+},
+{
+"name": "connected"
+},
+{
+"name": "encrypted",
+"optional": true
+},
+{
+"name": "onLogout"
+},
+{
+"name": "onOpenSettings"
+},
+{
+"name": "onOpenProfile"
+},
+{
+"name": "onOpenMentions"
+},
+{
+"name": "onOpenSearch",
+"optional": true
+},
+{
+"name": "onOpenPins",
+"optional": true
+},
+{
+"name": "pinCount",
+"optional": true
+},
+{
+"name": "onOpenDrawer",
+"optional": true
+},
+{
+"name": "onOpenRoom",
+"optional": true
+},
+{
+"name": "roomLabel",
+"optional": true
+},
+{
+"name": "unreadElsewhere",
+"optional": true
+},
+{
+"name": "menuItems",
+"optional": true
+}
+],
+"elements": [
+"header",
+"button",
+"div",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "ChannelInviteModal",
+"path": "src/components/ChannelInviteModal.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "channelId"
+},
+{
+"name": "serverId",
+"optional": true
+},
+{
+"name": "onClose"
+}
+],
+"elements": [
+"div",
+"h2",
+"button",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "ChannelSettingsPanel",
+"path": "src/components/ChannelSettingsPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "channel"
+},
+{
+"name": "onClose"
+},
+{
+"name": "onUpdated",
+"optional": true
+}
+],
+"uses": [
+"TabbedView",
+"GeneralTab"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "ChannelSidebar",
+"path": "src/components/ChannelSidebar.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "mode"
+},
+{
+"name": "dmPreviews",
+"optional": true
+},
+{
+"name": "serverName",
+"optional": true
+},
+{
+"name": "serverTagline",
+"optional": true
+},
+{
+"name": "channels"
+},
+{
+"name": "selectedChannelId"
+},
+{
+"name": "conversations"
+},
+{
+"name": "houseAgents",
+"optional": true
+},
+{
+"name": "onTalkTo",
+"optional": true
+},
+{
+"name": "selectedDMId"
+},
+{
+"name": "actor"
+},
+{
+"name": "unreadCounts",
+"optional": true
+},
+{
+"name": "onSelectChannel"
+},
+{
+"name": "onSelectDM"
+},
+{
+"name": "onCreateChannel"
+},
+{
+"name": "onNewDM"
+},
+{
+"name": "onShowMembers"
+},
+{
+"name": "onShowGlossary"
+},
+{
+"name": "onShowServerSettings",
+"optional": true
+},
+{
+"name": "mutedChannels",
+"optional": true
+},
+{
+"name": "onToggleMute",
+"optional": true
+},
+{
+"name": "selectedChannelIsPrivate",
+"optional": true
+},
+{
+"name": "onInviteToChannel",
+"optional": true
+},
+{
+"name": "onShowFriends",
+"optional": true
+},
+{
+"name": "canManageChannels",
+"optional": true
+},
+{
+"name": "onEditChannel",
+"optional": true
+},
+{
+"name": "viewEntries",
+"optional": true
+},
+{
+"name": "onOpenView",
+"optional": true
+},
+{
+"name": "pluginSlots",
+"optional": true
+},
+{
+"name": "onJoinVoice",
+"optional": true
+},
+{
+"name": "activeVoiceChannelId",
+"optional": true
+},
+{
+"name": "onLeaveServer",
+"optional": true
+},
+{
+"name": "serverDaemons",
+"optional": true
+},
+{
+"name": "onOpenTools",
+"optional": true
+}
+],
+"elements": [
+"div",
+"button",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "ChatView",
+"path": "src/components/ChatView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "onLogout"
+},
+{
+"name": "onActorUpdate",
+"optional": true
+}
+],
+"uses": [
+"EmbedHostProvider",
+"ViewHostProvider",
+"VerificationBanner",
+"LinkKeyPrompt",
+"E2EKeyBanner",
+"PairingApproval",
+"ArrivalConsent",
+"ServerSidebar",
+"ChannelSidebar",
+"PluginSidebarSlots",
+"PhoneViewBar",
+"ChannelHeader",
+"CallView",
+"DMConsentBar",
+"MemberHeader",
+"VoiceJoinBar",
+"MessageList",
+"TypingIndicator",
+"TapHint",
+"MessageInput",
+"RightColumn",
+"EmbedSidebar",
+"SidePanel",
+"ThreadPanel",
+"GlossaryEditor",
+"PinnedPanel",
+"DaemonRoom",
+"AgentPanelView",
+"MemberList",
+"ShellModals",
+"FloatingVoice",
+"IntroOverlay",
+"TutorialGuide"
+],
+"elements": [
+"div",
+"span",
+"button"
+],
+"imported_by": 1,
+"contracts": [
+"registersidebarslot"
+]
+},
+{
+"name": "ChunkIndicators",
+"path": "src/components/WikiPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "chunk"
+},
+{
+"name": "t"
+}
+],
+"uses": [
+"ConfidenceDot"
+],
+"elements": [
+"div",
+"button",
+"span",
+"em"
+],
+"imported_by": 0
+},
+{
+"name": "Command",
+"path": "src/components/ConnectTab.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "text"
+}
+],
+"elements": [
+"div",
+"code",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "ConfidenceDot",
+"path": "src/components/MessageItem.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "confidence"
+},
+{
+"name": "t"
+}
+],
+"elements": [
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "ConfidenceDot",
+"path": "src/components/WikiPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "confidence"
+},
+{
+"name": "label"
+},
+{
+"name": "title"
+}
+],
+"elements": [
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "ConnectTab",
+"path": "src/components/ConnectTab.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"uses": [
+"Command"
+],
+"elements": [
+"div",
+"h3",
+"p",
+"ul",
+"li",
+"span",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "CreateChannelModal",
+"path": "src/components/CreateChannelModal.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onCreateChannel"
+},
+{
+"name": "onClose"
+}
+],
+"elements": [
+"div",
+"h2",
+"button",
+"form",
+"input",
+"label",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "CreateEventModal",
+"path": "src/components/CreateEventModal.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "scope"
+},
+{
+"name": "ownerId"
+},
+{
+"name": "channels",
+"optional": true
+},
+{
+"name": "onCreate"
+},
+{
+"name": "onClose"
+}
+],
+"elements": [
+"div",
+"h2",
+"button",
+"form",
+"label",
+"input",
+"textarea",
+"select",
+"option",
+"p"
+],
+"imported_by": 1
+},
+{
+"name": "CreateServerModal",
+"path": "src/components/CreateServerModal.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onCreateServer"
+},
+{
+"name": "onJoinServer"
+},
+{
+"name": "onJoinedRemote",
+"optional": true
+},
+{
+"name": "onClose"
+},
+{
+"name": "initialMode",
+"optional": true
+}
+],
+"elements": [
+"div",
+"h2",
+"button",
+"form",
+"input",
+"span",
+"label"
+],
+"imported_by": 1
+},
+{
+"name": "CrossTowerEmbed",
+"path": "src/components/CrossTowerEmbed.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "kind"
+},
+{
+"name": "slug"
+},
+{
+"name": "origin"
+}
+],
+"elements": [
+"span",
+"div"
+],
+"imported_by": 1
+},
+{
+"name": "DaemonDoors",
+"path": "src/components/DaemonRoom.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "name"
+},
+{
+"name": "label"
+},
+{
+"name": "openView"
+},
+{
+"name": "className",
+"optional": true
+}
+],
+"elements": [
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "DaemonRoom",
+"path": "src/components/DaemonRoom.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "daemon"
+},
+{
+"name": "member",
+"optional": true
+},
+{
+"name": "openView"
+},
+{
+"name": "openEmbed"
+},
+{
+"name": "panel",
+"optional": true
+}
+],
+"uses": [
+"AgentPanelView"
+],
+"elements": [
+"aside",
+"div",
+"header",
+"img",
+"span",
+"nav",
+"button",
+"p",
+"footer"
+],
+"imported_by": 1,
+"contracts": [
+"render"
+]
+},
+{
+"name": "DMConsentBar",
+"path": "src/components/DMConsentBar.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "dm"
+},
+{
+"name": "actor"
+},
+{
+"name": "onAccept"
+},
+{
+"name": "onDecline"
+},
+{
+"name": "onLeave"
+},
+{
+"name": "onBlock"
+}
+],
+"elements": [
+"div",
+"span",
+"button",
+"p"
+],
+"imported_by": 1
+},
+{
+"name": "DMKeyBackup",
+"path": "src/components/DMKeyBackup.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"elements": [
+"h4",
+"p",
+"form",
+"input",
+"button",
+"textarea"
+],
+"imported_by": 1
+},
+{
+"name": "DMKeyLink",
+"path": "src/components/DMKeyLink.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"elements": [
+"div",
+"h4",
+"p",
+"img",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "DMKeyLoginBackup",
+"path": "src/components/DMKeyLoginBackup.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"uses": [
+"KeyBackupRewrapPrompt",
+"OpenSavedCopy"
+],
+"elements": [
+"h4",
+"p",
+"button",
+"form",
+"input"
+],
+"imported_by": 1
+},
+{
+"name": "DMKeyPair",
+"path": "src/components/DMKeyPair.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"elements": [
+"div",
+"h4",
+"p",
+"button",
+"img"
+],
+"imported_by": 1
+},
+{
+"name": "DMSettingsTab",
+"path": "src/components/DMSettingsTab.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"uses": [
+"DMKeyBackup",
+"DMKeyLoginBackup",
+"DMKeyLink",
+"DMKeyPair"
+],
+"elements": [
+"div",
+"h3",
+"p",
+"fieldset",
+"label",
+"input",
+"span",
+"h4",
+"ul",
+"li",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "E",
+"path": "src/components/E.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "children"
+},
+{
+"name": "variant",
+"optional": true
+}
+],
+"imported_by": 0
+},
+{
+"name": "E2EKeyBanner",
+"path": "src/components/E2EKeyBanner.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "e2e"
+}
+],
+"uses": [
+"KeyBackupRewrapPrompt",
+"OpenSavedCopy"
+],
+"elements": [
+"div",
+"span",
+"button",
+"form",
+"input"
+],
+"imported_by": 1
+},
+{
+"name": "EmbedHostProvider",
+"path": "src/components/E.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "host"
+},
+{
+"name": "children"
+}
+],
+"imported_by": 1
+},
+{
+"name": "EmbedSidebar",
+"path": "src/components/EmbedSidebar.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "target"
+},
+{
+"name": "actor"
+},
+{
+"name": "serverId"
+},
+{
+"name": "navCtx"
+},
+{
+"name": "onClose"
+}
+],
+"uses": [
+"ThingThread"
+],
+"elements": [
+"div",
+"aside",
+"header",
+"span",
+"button"
+],
+"imported_by": 1,
+"contracts": [
+"render"
+]
+},
+{
+"name": "EmojiPicker",
+"path": "src/components/EmojiPicker.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onSelect"
+},
+{
+"name": "onClose"
+},
+{
+"name": "anchorRect",
+"optional": true
+}
+],
+"elements": [
+"div",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "EventDetailPanel",
+"path": "src/components/EventDetailPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "event"
+},
+{
+"name": "actor"
+},
+{
+"name": "channels",
+"optional": true
+},
+{
+"name": "onClose"
+},
+{
+"name": "onRsvp"
+},
+{
+"name": "onDelete",
+"optional": true
+},
+{
+"name": "onGoToChannel",
+"optional": true
+}
+],
+"uses": [
+"MessageList",
+"TypingIndicator",
+"MessageInput"
+],
+"elements": [
+"div",
+"h2",
+"button",
+"span",
+"h3"
+],
+"imported_by": 1
+},
+{
+"name": "EventEmbed",
+"path": "src/components/EventEmbed.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+},
+{
+"name": "onNavigate",
+"optional": true
+}
+],
+"elements": [
+"span",
+"div",
+"button"
+],
+"imported_by": 1,
+"contracts": [
+"embed:inline"
+]
+},
+{
+"name": "EventPreview",
+"path": "src/components/embeds/EventPreview.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+}
+],
+"elements": [
+"div",
+"h3",
+"span"
+],
+"imported_by": 1,
+"contracts": [
+"embed:preview"
+]
+},
+{
+"name": "EventsMonthView",
+"path": "src/components/EventsMonthView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "anchor"
+},
+{
+"name": "events"
+},
+{
+"name": "translations"
+},
+{
+"name": "onSelectEvent"
+}
+],
+"elements": [
+"div",
+"button",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "EventsPanel",
+"path": "src/components/EventsPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "scope"
+},
+{
+"name": "ownerId"
+},
+{
+"name": "ownerName",
+"optional": true
+},
+{
+"name": "actor"
+},
+{
+"name": "channels",
+"optional": true
+},
+{
+"name": "canCreate"
+},
+{
+"name": "onClose"
+},
+{
+"name": "onGoToChannel",
+"optional": true
+},
+{
+"name": "initialEventId",
+"optional": true
+}
+],
+"uses": [
+"EventsWeekView",
+"EventsMonthView",
+"CreateEventModal",
+"EventDetailPanel"
+],
+"elements": [
+"div",
+"h3",
+"button",
+"span",
+"h2"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "EventsWeekView",
+"path": "src/components/EventsWeekView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "anchor"
+},
+{
+"name": "events"
+},
+{
+"name": "translations"
+},
+{
+"name": "onSelectEvent"
+}
+],
+"elements": [
+"div",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "Face",
+"path": "src/house/HouseView.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "m"
+},
+{
+"name": "size"
+}
+],
+"elements": [
+"img",
+"div"
+],
+"imported_by": 0
+},
+{
+"name": "FileEmbed",
+"path": "src/components/FileEmbed.tsx",
+"export": "default",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+},
+{
+"name": "onNavigate",
+"optional": true
+}
+],
+"elements": [
+"div",
+"em",
+"button",
+"img",
+"span",
+"a"
+],
+"imported_by": 1,
+"contracts": [
+"embed:inline"
+]
+},
+{
+"name": "FilePreview",
+"path": "src/components/embeds/FilePreview.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+}
+],
+"elements": [
+"div",
+"img",
+"h3",
+"span",
+"a"
+],
+"imported_by": 1,
+"contracts": [
+"embed:preview"
+]
+},
+{
+"name": "FilesPanel",
+"path": "src/components/FilesPanel.tsx",
+"export": "default",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+},
+{
+"name": "serverName",
+"optional": true
+},
+{
+"name": "callerRole",
+"optional": true
+},
+{
+"name": "actor"
+},
+{
+"name": "initialFileId",
+"optional": true
+},
+{
+"name": "onClose"
+}
+],
+"uses": [
+"MessageList",
+"TypingIndicator",
+"MessageInput"
+],
+"elements": [
+"div",
+"h2",
+"button",
+"span",
+"input",
+"h3",
+"p",
+"a",
+"img",
+"h4",
+"textarea"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "FloatingVoice",
+"path": "src/shell/FloatingVoice.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "voice"
+},
+{
+"name": "actor"
+},
+{
+"name": "channels"
+}
+],
+"uses": [
+"VoicePanel"
+],
+"imported_by": 1
+},
+{
+"name": "FriendsPanel",
+"path": "src/components/FriendsPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onStartDM"
+},
+{
+"name": "onClose"
+}
+],
+"elements": [
+"div",
+"h2",
+"button",
+"form",
+"input",
+"h3",
+"span"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "FrontDoor",
+"path": "src/house/FrontDoor.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onComeIn"
+}
+],
+"uses": [
+"Card"
+],
+"elements": [
+"div",
+"header",
+"h1",
+"p",
+"button",
+"section",
+"h2",
+"ul",
+"li",
+"span",
+"img"
+],
+"imported_by": 1
+},
+{
+"name": "FrontDoorSetting",
+"path": "src/house/FrontDoor.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"elements": [
+"div",
+"label",
+"input",
+"p"
+],
+"imported_by": 1
+},
+{
+"name": "GeneralTab",
+"path": "src/components/ChannelSettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "channel"
+},
+{
+"name": "onUpdated",
+"optional": true
+}
+],
+"elements": [
+"div",
+"label",
+"input",
+"textarea",
+"p",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "GlossaryEditor",
+"path": "src/components/GlossaryEditor.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "channelId"
+},
+{
+"name": "onClose"
+}
+],
+"elements": [
+"div",
+"p",
+"span",
+"button",
+"input"
+],
+"imported_by": 1
+},
+{
+"name": "GuestCardsTab",
+"path": "src/components/GuestCardsTab.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+}
+],
+"uses": [
+"InviteQR"
+],
+"elements": [
+"div",
+"p",
+"ul",
+"li",
+"span",
+"button",
+"form",
+"input",
+"textarea"
+],
+"imported_by": 1
+},
+{
+"name": "HouseView",
+"path": "src/house/HouseView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "host"
+},
+{
+"name": "viewState"
+}
+],
+"uses": [
+"MemberPage",
+"MemberCard",
+"Face"
+],
+"elements": [
+"div",
+"header",
+"button",
+"h1",
+"p",
+"a",
+"section",
+"h2",
+"ul",
+"li",
+"span"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "I18nProvider",
+"path": "src/i18n/I18nProvider.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "lang"
+},
+{
+"name": "children"
+}
+],
+"imported_by": 1
+},
+{
+"name": "IdiomGlosses",
+"path": "src/components/MessageItem.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "idioms"
+}
+],
+"elements": [
+"div",
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "ImageEmbed",
+"path": "src/components/ImageEmbed.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+},
+{
+"name": "actor",
+"optional": true
+},
+{
+"name": "onClick",
+"optional": true
+}
+],
+"uses": [
+"MessageList",
+"TypingIndicator",
+"MessageInput"
+],
+"elements": [
+"span",
+"figure",
+"img",
+"figcaption",
+"div",
+"aside",
+"h3",
+"button",
+"p",
+"a",
+"h4"
+],
+"imported_by": 1,
+"contracts": [
+"embed:inline"
+]
+},
+{
+"name": "ImagePreview",
+"path": "src/components/embeds/ImagePreview.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+}
+],
+"elements": [
+"div",
+"a",
+"img",
+"span"
+],
+"imported_by": 1,
+"contracts": [
+"embed:preview"
+]
+},
+{
+"name": "InfoTab",
+"path": "src/components/ServerSettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "server"
+},
+{
+"name": "onUpdated",
+"optional": true
+}
+],
+"elements": [
+"div",
+"label",
+"img",
+"input",
+"button",
+"p",
+"textarea",
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "IntroOverlay",
+"path": "src/house/IntroOverlay.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "openView"
+},
+{
+"name": "startDM"
+}
+],
+"uses": [
+"Prologue",
+"TourGuide",
+"TheEnd"
+],
+"elements": [
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "InviteQR",
+"path": "src/components/InviteQR.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "url"
+}
+],
+"elements": [
+"span",
+"button",
+"img"
+],
+"imported_by": 2
+},
+{
+"name": "InvitesTab",
+"path": "src/components/ServerSettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+}
+],
+"uses": [
+"InviteQR"
+],
+"elements": [
+"div",
+"label",
+"span",
+"button",
+"input"
+],
+"imported_by": 0
+},
+{
+"name": "KeyBackupRecovery",
+"path": "src/components/KeyBackupRecovery.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "recovery"
+},
+{
+"name": "onDone"
+},
+{
+"name": "inline",
+"optional": true
+}
+],
+"elements": [
+"input",
+"div",
+"span",
+"form",
+"button",
+"h1",
+"p"
+],
+"imported_by": 2
+},
+{
+"name": "KeyBackupRewrapPrompt",
+"path": "src/components/KeyBackupRewrapPrompt.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"elements": [
+"div",
+"span",
+"form",
+"input",
+"button"
+],
+"imported_by": 2
+},
+{
+"name": "KindBadge",
+"path": "src/components/KindBadge.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "kind",
+"optional": true
+},
+{
+"name": "memberKind",
+"optional": true
+},
+{
+"name": "title",
+"optional": true
+},
+{
+"name": "compact",
+"optional": true
+}
+],
+"elements": [
+"span"
+],
+"imported_by": 4
+},
+{
+"name": "LinkKeyPrompt",
+"path": "src/components/LinkKeyPrompt.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "e2e"
+}
+],
+"elements": [
+"div",
+"span",
+"button",
+"form",
+"input",
+"p"
+],
+"imported_by": 1
+},
+{
+"name": "LinkPhone",
+"path": "src/components/LinkPhone.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+}
+],
+"elements": [
+"div",
+"label",
+"p",
+"img",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "LinkPreviewCards",
+"path": "src/components/LinkPreview.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "previews"
+}
+],
+"elements": [
+"div",
+"a",
+"img",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "ListDetailView",
+"path": "src/components/ListDetailView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "items"
+},
+{
+"name": "getId"
+},
+{
+"name": "getLabel"
+},
+{
+"name": "getSearchText",
+"optional": true
+},
+{
+"name": "renderItem",
+"optional": true
+},
+{
+"name": "renderDetail"
+},
+{
+"name": "selectedId"
+},
+{
+"name": "onSelect"
+},
+{
+"name": "title",
+"optional": true
+},
+{
+"name": "onCreate",
+"optional": true
+},
+{
+"name": "createLabel",
+"optional": true
+},
+{
+"name": "onClose",
+"optional": true
+},
+{
+"name": "searchPlaceholder",
+"optional": true
+},
+{
+"name": "emptyListMessage",
+"optional": true
+}
+],
+"elements": [
+"span",
+"div",
+"aside",
+"button",
+"input",
+"main"
+],
+"imported_by": 0
+},
+{
+"name": "LittleGuysTab",
+"path": "src/components/LittleGuysTab.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+}
+],
+"uses": [
+"KindBadge"
+],
+"elements": [
+"li",
+"div",
+"span",
+"h3",
+"p",
+"h4",
+"ul",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "ManualPreview",
+"path": "src/components/embeds/ManualPreview.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+}
+],
+"uses": [
+"WikiPagePreview"
+],
+"elements": [
+"div"
+],
+"imported_by": 1,
+"contracts": [
+"embed:preview"
+]
+},
+{
+"name": "Meet",
+"path": "src/house/HouseView.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "m"
+},
+{
+"name": "compact",
+"optional": true
+}
+],
+"elements": [
+"button",
+"p"
+],
+"imported_by": 0
+},
+{
+"name": "MeetRequests",
+"path": "src/components/AgentsTab.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "agent"
+}
+],
+"elements": [
+"section",
+"h4",
+"p",
+"ul",
+"li",
+"div",
+"span",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "MemberCard",
+"path": "src/house/HouseView.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "m"
+},
+{
+"name": "index"
+},
+{
+"name": "onOpen"
+},
+{
+"name": "onTalk"
+}
+],
+"uses": [
+"Face",
+"Now",
+"Meet"
+],
+"elements": [
+"article",
+"div",
+"span",
+"button",
+"h2",
+"p"
+],
+"imported_by": 0
+},
+{
+"name": "MemberHeader",
+"path": "src/components/DaemonRoom.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "m"
+}
+],
+"elements": [
+"div",
+"img",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "MemberList",
+"path": "src/components/MemberList.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+},
+{
+"name": "members"
+},
+{
+"name": "actor"
+},
+{
+"name": "callerRole"
+},
+{
+"name": "presenceStatus",
+"optional": true
+},
+{
+"name": "onKick"
+},
+{
+"name": "onClose"
+},
+{
+"name": "onRolesChanged",
+"optional": true
+}
+],
+"uses": [
+"KindBadge"
+],
+"elements": [
+"div",
+"span",
+"button",
+"label",
+"input"
+],
+"imported_by": 1
+},
+{
+"name": "MemberPage",
+"path": "src/house/HouseView.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "m"
+},
+{
+"name": "onBack"
+},
+{
+"name": "onTalk"
+},
+{
+"name": "host"
+}
+],
+"uses": [
+"Face",
+"Now",
+"Meet",
+"DaemonDoors"
+],
+"elements": [
+"section",
+"div",
+"button",
+"span",
+"h1",
+"p"
+],
+"imported_by": 0
+},
+{
+"name": "MentionAutocomplete",
+"path": "src/components/MentionAutocomplete.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "users"
+},
+{
+"name": "activeIndex"
+},
+{
+"name": "onSelect"
+},
+{
+"name": "onHover",
+"optional": true
+},
+{
+"name": "listId",
+"optional": true
+}
+],
+"elements": [
+"div",
+"button",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "MentionsPanel",
+"path": "src/components/MentionsPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onClose"
+}
+],
+"uses": [
+"AuthorKindBadge"
+],
+"elements": [
+"div",
+"span"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "MessageEmbed",
+"path": "src/components/MessageEmbed.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+},
+{
+"name": "onNavigate",
+"optional": true
+}
+],
+"elements": [
+"span",
+"button",
+"strong",
+"em"
+],
+"imported_by": 1,
+"contracts": [
+"embed:inline"
+]
+},
+{
+"name": "MessageInput",
+"path": "src/components/MessageInput.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onSend"
+},
+{
+"name": "disabled"
+},
+{
+"name": "onTyping",
+"optional": true
+},
+{
+"name": "mentionCandidates",
+"optional": true
+}
+],
+"uses": [
+"MentionAutocomplete"
+],
+"elements": [
+"div",
+"img",
+"span",
+"button",
+"input",
+"textarea"
+],
+"imported_by": 8
+},
+{
+"name": "MessageItem",
+"path": "src/components/MessageItem.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "data"
+},
+{
+"name": "compact"
+},
+{
+"name": "translation",
+"optional": true
+},
+{
+"name": "isTranslating",
+"optional": true
+},
+{
+"name": "actor",
+"optional": true
+},
+{
+"name": "messageReactions",
+"optional": true
+},
+{
+"name": "onToggleReaction",
+"optional": true
+},
+{
+"name": "onReply",
+"optional": true
+},
+{
+"name": "replyCount",
+"optional": true
+},
+{
+"name": "onEdit",
+"optional": true
+},
+{
+"name": "onDelete",
+"optional": true
+},
+{
+"name": "canDelete",
+"optional": true
+},
+{
+"name": "onConvertToWikiPage",
+"optional": true
+},
+{
+"name": "isPinned",
+"optional": true
+},
+{
+"name": "onPin",
+"optional": true
+},
+{
+"name": "onUnpin",
+"optional": true
+},
+{
+"name": "highlighted",
+"optional": true
+},
+{
+"name": "onPreviewEmbed",
+"optional": true
+}
+],
+"uses": [
+"ConfidenceDot",
+"IdiomGlosses",
+"EmojiPicker",
+"AuthorKindBadge",
+"LinkPreviewCards",
+"ProfileCard"
+],
+"elements": [
+"div",
+"a",
+"img",
+"figure",
+"audio",
+"figcaption",
+"video",
+"button",
+"span",
+"textarea"
+],
+"imported_by": 3
+},
+{
+"name": "MessageList",
+"path": "src/components/MessageList.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "messages"
+},
+{
+"name": "loading"
+},
+{
+"name": "hasMore"
+},
+{
+"name": "onLoadMore"
+},
+{
+"name": "translations"
+},
+{
+"name": "isTranslating"
+},
+{
+"name": "actor",
+"optional": true
+},
+{
+"name": "messageReactions",
+"optional": true
+},
+{
+"name": "onToggleReaction",
+"optional": true
+},
+{
+"name": "agentStatuses",
+"optional": true
+},
+{
+"name": "onRetryAgentReply",
+"optional": true
+},
+{
+"name": "onOpenThread",
+"optional": true
+},
+{
+"name": "onEditMessage",
+"optional": true
+},
+{
+"name": "onDeleteMessage",
+"optional": true
+},
+{
+"name": "onConvertToWikiPage",
+"optional": true
+},
+{
+"name": "onPreviewEmbed",
+"optional": true
+},
+{
+"name": "callerRole",
+"optional": true
+},
+{
+"name": "pinnedMessageIds",
+"optional": true
+},
+{
+"name": "onPinMessage",
+"optional": true
+},
+{
+"name": "onUnpinMessage",
+"optional": true
+},
+{
+"name": "highlightMessageId",
+"optional": true
+}
+],
+"uses": [
+"MessageItem",
+"AgentStatusLine"
+],
+"elements": [
+"div",
+"button",
+"span"
+],
+"imported_by": 7
+},
+{
+"name": "MessagePreview",
+"path": "src/components/embeds/MessagePreview.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverSlug",
+"optional": true
+}
+],
+"elements": [
+"div",
+"strong",
+"span"
+],
+"imported_by": 1,
+"contracts": [
+"embed:preview"
+]
+},
+{
+"name": "MyToolsTab",
+"path": "src/plugins/ToolsSettings.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"uses": [
+"ToolRow"
+],
+"elements": [
+"div",
+"h3",
+"p",
+"ul"
+],
+"imported_by": 1
+},
+{
+"name": "NewDMModal",
+"path": "src/components/NewDMModal.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onStartDM"
+},
+{
+"name": "onClose"
+}
+],
+"elements": [
+"div",
+"h2",
+"button",
+"form",
+"input",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "NewPasswordField",
+"path": "src/components/NewPasswordField.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "value"
+},
+{
+"name": "onChange"
+},
+{
+"name": "placeholder"
+},
+{
+"name": "inputClassName",
+"optional": true
+},
+{
+"name": "required",
+"optional": true
+}
+],
+"elements": [
+"div",
+"input",
+"button",
+"span",
+"p"
+],
+"imported_by": 2
+},
+{
+"name": "Now",
+"path": "src/house/HouseView.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "m"
+}
+],
+"elements": [
+"p",
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "OnboardingWizard",
+"path": "src/components/OnboardingWizard.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "onComplete"
+}
+],
+"elements": [
+"div",
+"h2",
+"p",
+"label",
+"span",
+"input",
+"b",
+"small",
+"button",
+"select",
+"option",
+"form",
+"code"
+],
+"imported_by": 1
+},
+{
+"name": "OpenButtons",
+"path": "src/views/ToolsView.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "views"
+},
+{
+"name": "host"
+}
+],
+"elements": [
+"div",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "OpenSavedCopy",
+"path": "src/components/OpenSavedCopy.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "buttonClass"
+}
+],
+"uses": [
+"KeyBackupRecovery"
+],
+"elements": [
+"button",
+"div",
+"span",
+"form",
+"input"
+],
+"imported_by": 2
+},
+{
+"name": "PairingApproval",
+"path": "src/components/PairingApproval.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "e2e"
+}
+],
+"elements": [
+"div",
+"span",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "PhoneViewBar",
+"path": "src/components/PhoneViewBar.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onOpenDrawer"
+}
+],
+"elements": [
+"div",
+"button",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "PinnedPanel",
+"path": "src/components/PinnedPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "pinned"
+},
+{
+"name": "channelName",
+"optional": true
+},
+{
+"name": "serverName",
+"optional": true
+},
+{
+"name": "onJump"
+},
+{
+"name": "onUnpin"
+}
+],
+"uses": [
+"AuthorKindBadge"
+],
+"elements": [
+"div",
+"span",
+"strong",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "PluginCard",
+"path": "src/views/ToolsView.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "item"
+},
+{
+"name": "host"
+}
+],
+"uses": [
+"SlotList",
+"OpenButtons"
+],
+"elements": [
+"li",
+"h3",
+"p"
+],
+"imported_by": 0
+},
+{
+"name": "PluginSidebarSlots",
+"path": "src/plugins/PluginSidebarSlots.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "host"
+}
+],
+"elements": [
+"div"
+],
+"imported_by": 1
+},
+{
+"name": "ProfileCard",
+"path": "src/components/ProfileCard.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "userId"
+},
+{
+"name": "anchorRect",
+"optional": true
+},
+{
+"name": "onClose"
+},
+{
+"name": "onStartDM",
+"optional": true
+}
+],
+"elements": [
+"div",
+"img",
+"span",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "ProfilePanel",
+"path": "src/components/ProfilePanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "onUpdate"
+},
+{
+"name": "onClose"
+},
+{
+"name": "save",
+"optional": true
+},
+{
+"name": "title",
+"optional": true
+}
+],
+"uses": [
+"AvatarDisplay"
+],
+"elements": [
+"div",
+"h2",
+"button",
+"label",
+"input",
+"p",
+"textarea"
+],
+"imported_by": 1
+},
+{
+"name": "ProfileTab",
+"path": "src/components/SettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "onActorUpdate",
+"optional": true
+}
+],
+"uses": [
+"AvatarDisplay"
+],
+"elements": [
+"div",
+"label",
+"input",
+"button",
+"p",
+"textarea"
+],
+"imported_by": 0
+},
+{
+"name": "Prologue",
+"path": "src/house/IntroOverlay.tsx",
+"export": "local",
+"kind": "function",
+"props": [],
+"uses": [
+"Speaker",
+"Typed"
+],
+"elements": [
+"div",
+"p",
+"ol",
+"li",
+"footer",
+"span",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "RateLimitBanner",
+"path": "src/components/RateLimitBanner.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "until"
+}
+],
+"elements": [
+"div",
+"strong"
+],
+"imported_by": 1
+},
+{
+"name": "RightColumn",
+"path": "src/shell/RightColumn.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slots"
+},
+{
+"name": "fallback",
+"optional": true
+},
+{
+"name": "front",
+"optional": true
+}
+],
+"elements": [
+"div",
+"span",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "RightSidebar",
+"path": "src/components/RightSidebar.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "tabs"
+},
+{
+"name": "defaultTab",
+"optional": true
+},
+{
+"name": "className",
+"optional": true
+}
+],
+"elements": [
+"aside",
+"div",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "RolesPanel",
+"path": "src/components/RolesPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+}
+],
+"elements": [
+"div",
+"aside",
+"button",
+"ul",
+"li",
+"span",
+"main",
+"label",
+"input",
+"section",
+"h4"
+],
+"imported_by": 1
+},
+{
+"name": "ScrollListView",
+"path": "src/components/ScrollListView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "items"
+},
+{
+"name": "getId"
+},
+{
+"name": "getSearchText",
+"optional": true
+},
+{
+"name": "renderItem"
+},
+{
+"name": "title",
+"optional": true
+},
+{
+"name": "onClose",
+"optional": true
+},
+{
+"name": "searchPlaceholder",
+"optional": true
+},
+{
+"name": "emptyMessage",
+"optional": true
+},
+{
+"name": "loading",
+"optional": true
+},
+{
+"name": "hasMore",
+"optional": true
+},
+{
+"name": "onLoadMore",
+"optional": true
+}
+],
+"elements": [
+"div",
+"header",
+"h2",
+"button",
+"input"
+],
+"imported_by": 1
+},
+{
+"name": "SearchPanel",
+"path": "src/components/SearchPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "channelId",
+"optional": true
+},
+{
+"name": "onClose"
+}
+],
+"uses": [
+"MessageItem"
+],
+"elements": [
+"div",
+"form",
+"input",
+"button",
+"span",
+"p"
+],
+"imported_by": 1
+},
+{
+"name": "ServerSettingsPanel",
+"path": "src/components/ServerSettingsPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "server"
+},
+{
+"name": "onClose"
+},
+{
+"name": "onUpdated",
+"optional": true
+}
+],
+"uses": [
+"TabbedView",
+"InfoTab",
+"InvitesTab",
+"GuestCardsTab",
+"LittleGuysTab",
+"ServerToolsTab",
+"RolesPanel",
+"AuditTab"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "ServerSidebar",
+"path": "src/components/ServerSidebar.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "servers"
+},
+{
+"name": "selectedServerId"
+},
+{
+"name": "dmMode"
+},
+{
+"name": "onSelectServer"
+},
+{
+"name": "onSelectDMs"
+},
+{
+"name": "houseActive",
+"optional": true
+},
+{
+"name": "houseMembers",
+"optional": true
+},
+{
+"name": "onOpenHouse",
+"optional": true
+},
+{
+"name": "onCreateServer"
+},
+{
+"name": "onOpenManual",
+"optional": true
+}
+],
+"elements": [
+"div",
+"button",
+"svg",
+"path",
+"img"
+],
+"imported_by": 1
+},
+{
+"name": "ServerToolsTab",
+"path": "src/plugins/ToolsSettings.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+}
+],
+"uses": [
+"ToolRow"
+],
+"elements": [
+"div",
+"h3",
+"p",
+"ul"
+],
+"imported_by": 1
+},
+{
+"name": "SettingsPanel",
+"path": "src/components/SettingsPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "onClose"
+},
+{
+"name": "onActorUpdate",
+"optional": true
+},
+{
+"name": "initialTab",
+"optional": true
+}
+],
+"uses": [
+"TabbedView",
+"ProfileTab",
+"TranslationTab",
+"AccountTab",
+"DMSettingsTab",
+"AgentsTab",
+"ConnectTab",
+"MyToolsTab"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "ShellModals",
+"path": "src/shell/ShellModals.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "shell"
+},
+{
+"name": "actions"
+},
+{
+"name": "hasServer"
+},
+{
+"name": "serverId"
+},
+{
+"name": "activeChannelId"
+},
+{
+"name": "createServer"
+},
+{
+"name": "joinServer"
+},
+{
+"name": "refreshServers"
+},
+{
+"name": "createChannel"
+},
+{
+"name": "startDM"
+}
+],
+"uses": [
+"CreateServerModal",
+"CreateChannelModal",
+"NewDMModal",
+"SearchPanel",
+"ChannelInviteModal"
+],
+"imported_by": 1
+},
+{
+"name": "SidePanel",
+"path": "src/components/SidePanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "title"
+},
+{
+"name": "onClose"
+},
+{
+"name": "children"
+},
+{
+"name": "wide",
+"optional": true
+},
+{
+"name": "hiddenWhenNarrow",
+"optional": true
+}
+],
+"elements": [
+"aside",
+"header",
+"h3",
+"button",
+"div"
+],
+"imported_by": 1
+},
+{
+"name": "SlotList",
+"path": "src/plugins/ToolsSettings.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slots"
+}
+],
+"elements": [
+"p"
+],
+"imported_by": 1
+},
+{
+"name": "Speaker",
+"path": "src/house/IntroOverlay.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "m",
+"optional": true
+},
+{
+"name": "by"
+}
+],
+"elements": [
+"span",
+"img"
+],
+"imported_by": 0
+},
+{
+"name": "T",
+"path": "src/components/T.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "children"
+}
+],
+"imported_by": 0,
+"contracts": [
+"item",
+"resolve"
+]
+},
+{
+"name": "TabbedView",
+"path": "src/components/TabbedView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "tabs"
+},
+{
+"name": "activeTab",
+"optional": true
+},
+{
+"name": "onTabChange",
+"optional": true
+},
+{
+"name": "renderContent"
+},
+{
+"name": "title",
+"optional": true
+},
+{
+"name": "onClose",
+"optional": true
+}
+],
+"elements": [
+"div",
+"header",
+"h2",
+"button",
+"nav",
+"span"
+],
+"imported_by": 3
+},
+{
+"name": "TapHint",
+"path": "src/components/TapHint.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "conversationId"
+}
+],
+"elements": [
+"div",
+"span",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "TheEnd",
+"path": "src/house/IntroOverlay.tsx",
+"export": "local",
+"kind": "function",
+"props": [],
+"uses": [
+"Speaker"
+],
+"elements": [
+"div",
+"p",
+"a",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "ThingThread",
+"path": "src/components/ThingThread.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+},
+{
+"name": "kind"
+},
+{
+"name": "slug"
+},
+{
+"name": "actor"
+}
+],
+"uses": [
+"MessageList",
+"TypingIndicator",
+"MessageInput"
+],
+"elements": [
+"div",
+"section",
+"h4"
+],
+"imported_by": 2
+},
+{
+"name": "ThreadPanel",
+"path": "src/components/ThreadPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "parentMessage"
+},
+{
+"name": "replies"
+},
+{
+"name": "loading"
+},
+{
+"name": "onSendReply"
+},
+{
+"name": "onClose"
+}
+],
+"uses": [
+"MessageItem",
+"MessageInput"
+],
+"elements": [
+"div"
+],
+"imported_by": 1
+},
+{
+"name": "ToolRow",
+"path": "src/plugins/ToolsSettings.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "item"
+},
+{
+"name": "on"
+},
+{
+"name": "disabled"
+},
+{
+"name": "onToggle"
+}
+],
+"uses": [
+"SlotList"
+],
+"elements": [
+"li",
+"div",
+"span",
+"p",
+"input"
+],
+"imported_by": 0
+},
+{
+"name": "ToolsView",
+"path": "src/views/ToolsView.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "host"
+},
+{
+"name": "viewState"
+}
+],
+"uses": [
+"OpenButtons",
+"PluginCard"
+],
+"elements": [
+"div",
+"header",
+"h2",
+"button",
+"p",
+"h3",
+"ul",
+"li"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+},
+{
+"name": "TourGuide",
+"path": "src/house/IntroOverlay.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "openView"
+},
+{
+"name": "startDM"
+}
+],
+"uses": [
+"Speaker"
+],
+"elements": [
+"div",
+"p",
+"button"
+],
+"imported_by": 0
+},
+{
+"name": "TranslationTab",
+"path": "src/components/SettingsPanel.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "settings"
+},
+{
+"name": "onUpdate"
+},
+{
+"name": "onActorUpdate",
+"optional": true
+}
+],
+"elements": [
+"div",
+"label",
+"input",
+"p",
+"select",
+"option",
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "TutorialGuide",
+"path": "src/tutorial/TutorialGuide.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "showChat"
+}
+],
+"elements": [
+"div",
+"span",
+"button",
+"p",
+"b"
+],
+"imported_by": 1
+},
+{
+"name": "TwoFactorChallenge",
+"path": "src/components/TwoFactorChallenge.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "onSubmit"
+},
+{
+"name": "error"
+}
+],
+"elements": [
+"div",
+"h1",
+"p",
+"form",
+"input",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "TwoFactorSettings",
+"path": "src/components/TwoFactorSettings.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "onActorUpdate",
+"optional": true
+}
+],
+"elements": [
+"div",
+"label",
+"button",
+"input",
+"p",
+"code",
+"img"
+],
+"imported_by": 1
+},
+{
+"name": "Typed",
+"path": "src/house/IntroOverlay.tsx",
+"export": "local",
+"kind": "function",
+"props": [
+{
+"name": "text"
+},
+{
+"name": "onDone"
+}
+],
+"elements": [
+"span"
+],
+"imported_by": 0
+},
+{
+"name": "TypingIndicator",
+"path": "src/components/TypingIndicator.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "users"
+}
+],
+"elements": [
+"div",
+"span"
+],
+"imported_by": 7
+},
+{
+"name": "VerificationBanner",
+"path": "src/components/VerificationBanner.tsx",
+"export": "named",
+"kind": "function",
+"props": [],
+"elements": [
+"div",
+"span",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "ViewHostProvider",
+"path": "src/shell/ViewHost.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "host"
+},
+{
+"name": "children"
+}
+],
+"imported_by": 1
+},
+{
+"name": "VoiceControls",
+"path": "src/components/VoiceControls.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "voice"
+},
+{
+"name": "onLeave"
+},
+{
+"name": "onToggleMute"
+},
+{
+"name": "onToggleDeafen"
+},
+{
+"name": "onTogglePushToTalk"
+},
+{
+"name": "onToggleVideo"
+},
+{
+"name": "onToggleScreenShare"
+}
+],
+"elements": [
+"div",
+"button"
+],
+"imported_by": 2
+},
+{
+"name": "VoiceJoinBar",
+"path": "src/components/VoiceJoinBar.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "voice"
+},
+{
+"name": "joinError"
+},
+{
+"name": "onJoin"
+}
+],
+"elements": [
+"div",
+"strong",
+"button"
+],
+"imported_by": 1
+},
+{
+"name": "VoicePanel",
+"path": "src/components/VoicePanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "channelName"
+},
+{
+"name": "actor"
+},
+{
+"name": "voice"
+},
+{
+"name": "onLeave"
+},
+{
+"name": "onToggleMute"
+},
+{
+"name": "onToggleDeafen"
+},
+{
+"name": "onTogglePushToTalk"
+},
+{
+"name": "onToggleVideo"
+},
+{
+"name": "onToggleScreenShare"
+},
+{
+"name": "onPeerVolume"
+},
+{
+"name": "getLocalVideoStream"
+},
+{
+"name": "getPeerVideoStream"
+},
+{
+"name": "getLocalScreenStream"
+},
+{
+"name": "getPeerScreenStream"
+}
+],
+"uses": [
+"VoiceTile",
+"VoiceControls"
+],
+"elements": [
+"div",
+"span"
+],
+"imported_by": 1
+},
+{
+"name": "VoiceTile",
+"path": "src/components/VoiceTile.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "actor"
+},
+{
+"name": "stream"
+},
+{
+"name": "speaking"
+},
+{
+"name": "muted",
+"optional": true
+},
+{
+"name": "isSelf",
+"optional": true
+},
+{
+"name": "isScreen",
+"optional": true
+},
+{
+"name": "volume",
+"optional": true
+},
+{
+"name": "onVolumeChange",
+"optional": true
+},
+{
+"name": "connected",
+"optional": true
+}
+],
+"elements": [
+"div",
+"video",
+"img",
+"span",
+"input"
+],
+"imported_by": 2
+},
+{
+"name": "WikiPagePreview",
+"path": "src/components/embeds/WikiPagePreview.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "slug"
+},
+{
+"name": "serverId"
+}
+],
+"elements": [
+"div",
+"h3",
+"span"
+],
+"imported_by": 2,
+"contracts": [
+"embed:preview"
+]
+},
+{
+"name": "WikiPanel",
+"path": "src/components/WikiPanel.tsx",
+"export": "named",
+"kind": "function",
+"props": [
+{
+"name": "serverId"
+},
+{
+"name": "serverName",
+"optional": true
+},
+{
+"name": "callerRole",
+"optional": true
+},
+{
+"name": "actor"
+},
+{
+"name": "initialSlug",
+"optional": true
+},
+{
+"name": "initialDraft",
+"optional": true
+},
+{
+"name": "onPreviewEmbed",
+"optional": true
+},
+{
+"name": "isManual",
+"optional": true
+},
+{
+"name": "onClose"
+}
+],
+"uses": [
+"ChunkIndicators",
+"MessageList",
+"TypingIndicator",
+"MessageInput"
+],
+"elements": [
+"div",
+"h2",
+"button",
+"aside",
+"input",
+"h3",
+"span",
+"ul",
+"li",
+"main",
+"h1",
+"code",
+"nav",
+"strong",
+"a",
+"label",
+"textarea"
+],
+"imported_by": 1,
+"contracts": [
+"view"
+]
+}
+],
+"files": []
+}

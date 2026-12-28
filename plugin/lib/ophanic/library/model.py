@@ -28,7 +28,7 @@ class Prop:
 class Component:
     name: str
     path: str                      # relative to the project root, '/'-separated
-    export: str = "named"          # "named" | "default"
+    export: str = "named"          # "named" | "default" | "local" (defined in the file, not exported)
     props: list[Prop] = field(default_factory=list)
     props_type: str | None = None
     extends: list[str] = field(default_factory=list)
@@ -76,6 +76,9 @@ class Component:
         """How to import it: `import { X }` (named) or `import X` (default), from its file."""
         if self.export == "default":
             return f"`import {self.name}` from {self.path} (a default export, not named)"
+        if self.export == "local":
+            return (f"it's defined in {self.path} without an export: export it from there "
+                    f"(`export function {self.name}`) and import it, or move it to its own file")
         return f"`import {{ {self.name} }}` from {self.path} (a named export, not default)"
 
     def usage_note(self) -> str:
@@ -87,7 +90,7 @@ class Component:
         return note
 
     def index_line(self) -> str:
-        where = self.path + (", default" if self.export == "default" else "")
+        where = self.path + (", default" if self.export == "default" else ", local" if self.export == "local" else "")
         props = self.props_text(limit=8)
         head = f"◆{self.name} ({where})"
         if props:

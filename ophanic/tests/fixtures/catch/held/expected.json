@@ -1,0 +1,19 @@
+{
+ "about": "Held-out catch pairs, written after CATCH_BAR was set on the first batch and scored once.",
+ "pos": {
+  "MentionSuggestions.tsx": "MentionAutocomplete@MentionAutocomplete.tsx",
+  "NewChannelDialog.tsx": "CreateChannelModal@CreateChannelModal.tsx",
+  "ReplyThread.tsx": "ThreadPanel@ThreadPanel.tsx",
+  "CallButtons.tsx": "VoiceControls@VoiceControls.tsx",
+  "MemberKindTag.tsx": "KindBadge@KindBadge.tsx",
+  "LinkCards.tsx": "LinkPreviewCards@LinkPreview.tsx"
+ },
+ "neg": [
+  "ChannelPurgeButton.tsx",
+  "MessageVolumeTable.tsx",
+  "DateRangeSelect.tsx",
+  "VoiceUsageStats.tsx",
+  "ModNoteForm.tsx",
+  "ReportReasonPill.tsx"
+ ]
+}

@@ -225,19 +225,34 @@ def capped_index(lib: Library, cap: int = INJECT_CAP, prompt: str = "") -> str:
     saying how many were left out."""
     from .rank import ranked_index
     where = lib.location.parent / LIBRARY_MD if lib.location else LIBRARY_MD
-    text, _ = ranked_index(lib.components, prompt, cap, str(where))
+    text, _ = ranked_index(lib.reusable, prompt, cap, str(where))
     return text
 
 
-def heads_up(lib: Library, root: Path, session: str) -> str | None:
+def heads_up(lib: Library, root: Path, session: str, prompt: str | None = None) -> str | None:
+    """Duplicate groups worth a word, once per session. With a prompt, only the
+    groups it's about (a member's name shares a word with it; see rank.related),
+    most related first, and nothing when none is: the codebase's old pairs
+    aren't news on every prompt. prompt=None keeps the unranked order (strongest
+    first), for callers that have no prompt."""
     from .dupes import HEADS_UP_BAR, group_key
+    from .rank import related
     groups = [g for g in (lib.dupes or []) if g["confidence"] >= HEADS_UP_BAR
               and g.get("kind", "duplicate") == "duplicate"]  # families never
+    by_key = {(c.name, c.path): c for c in lib.components}
+    if prompt is not None:
+        rel = related(lib.components, prompt)
+        def score(g):
+            hits = [rel[id(by_key[(m["name"], m["path"])])] for m in g["members"]
+                    if (m["name"], m["path"]) in by_key and id(by_key[(m["name"], m["path"])]) in rel]
+            return max(hits) if hits else None
+        scored = [(score(g), i, g) for i, g in enumerate(groups)]
+        groups = [g for s, i, g in sorted((t for t in scored if t[0] is not None),
+                                          key=lambda t: (-t[0], t[1]))]
     seen = _load_seen(root, session)
     fresh = [g for g in groups if group_key(g) not in seen][:HEADS_UP_MAX]
     if not fresh:
         return None
-    by_key = {(c.name, c.path): c for c in lib.components}
     lines = []
     for g in fresh:
         names = " / ".join(f"◆{m['name']} ({m['path']})" for m in g["members"])
@@ -267,7 +282,7 @@ def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_
         return (f"This project's components aren't indexed yet: run /ophanic:library "
                 f"(or `ophanic library {srcs}`) once to index {n} files.")
     parts = []
-    hu = heads_up(lib, root, session)
+    hu = heads_up(lib, root, session, prompt or None)  # no prompt: no relevance to judge by
     if hu:
         parts.append(hu)
     parts.append(REUSE_LINE)
@@ -278,11 +293,50 @@ def prompt_context(cwd: Path, session: str = "", budget_ms: float = AUTO_BUDGET_
     return "\n".join(parts)
 
 
-def post_write_context(file_path: Path, cwd: Path | None = None, text: str | None = None) -> str:
-    """After a Write/Edit: if the file defines a new component that looks like
-    one the library already has, say so. '' otherwise."""
+def catch_matches(lib: Library, comps: list, rel: str, bar: float | None = None) -> list[tuple]:
+    """For each new component (not already in the library), the existing one it
+    looks most like, if that clears the bar: (new, score, existing, why)."""
     from .core import words
-    from .dupes import HEADS_UP_BAR as HEADS_UP, pair_score
+    from .dupes import catch_score
+    from .dupes import CATCH_BAR
+    bar = CATCH_BAR if bar is None else bar
+    known = {(c.name, c.path) for c in lib.components}
+    matcher = Matcher(lib.components)
+    out = []
+    for c in comps:
+        if (c.name, c.path) in known:
+            continue
+        cands = []
+        for other in lib.components:
+            if other.path == rel:
+                continue
+            if other.contracts and c.name != other.name and \
+                    (words(c.name) or [""])[-1] == (words(other.name) or [""])[-1] and \
+                    other.path.rsplit("/", 1)[0] != rel.rsplit("/", 1)[0]:
+                continue  # a new member of a registered family (one more plugin's Inline), not a copy
+            s, why = catch_score(matcher, c, other)
+            if s >= bar:
+                cands.append((s, other, why))
+        if not cands:
+            continue
+        cands.sort(key=lambda t: -t[0])
+        best = cands[0]
+        # a parent passes its child's props through (CallView hands voice and
+        # onToggleMute to VoiceControls): when the best match renders another
+        # candidate, the new one copies the child
+        for _ in range(3):
+            child = next((t for t in cands if t[1].name in best[1].uses and t[1] is not best[1]
+                          and t[0] >= max(bar, CATCH_BAR)), None)
+            if child is None:
+                break
+            best = child
+        out.append((c, best[0], best[1], best[2]))
+    return out
+
+
+def post_write_context(file_path: Path, cwd: Path | None = None, text: str | None = None) -> str:
+    """After a Write/Edit: if the file defines a new component (exported or
+    local) that looks like one the library already has, say so. '' otherwise."""
     from .react import Project
     file_path = Path(file_path)
     if not file_path.name.endswith((".tsx", ".jsx")):
@@ -295,34 +349,18 @@ def post_write_context(file_path: Path, cwd: Path | None = None, text: str | Non
     if not lib.components:
         return ""
     rel = Path(os.path.relpath(file_path.resolve(), root.resolve())).as_posix()
-    known = {(c.name, c.path) for c in lib.components}
     project = Project([], global_types=False)
     scanner = SCANNERS.get(file_path.suffix)
     try:
         comps = scanner(project, file_path, rel, text)
     except Exception:  # noqa: BLE001
         return ""
-    matcher = Matcher(lib.components)
     notes = []
-    for c in comps:
-        if (c.name, c.path) in known:
-            continue
-        best = None
-        for other in lib.components:
-            if other.path == rel:
-                continue
-            if other.contracts and c.name != other.name and \
-                    (words(c.name) or [""])[-1] == (words(other.name) or [""])[-1] and \
-                    other.path.rsplit("/", 1)[0] != rel.rsplit("/", 1)[0]:
-                continue  # a new member of a registered family (one more plugin's Inline), not a copy
-            s, why = pair_score(matcher, c, other)
-            if s >= HEADS_UP and (best is None or s > best[0]):
-                best = (s, other, why)
-        if best:
-            s, other, why = best
-            notes.append(f"You just created ◆{c.name}; ◆{other.name} ({other.path}) looks like the same "
-                         f"thing ({'; '.join(why) or 'similar'}). Reuse it unless there's a reason, and say the "
-                         f"reason. To reuse it: {other.usage_note()}.")
+    for c, s, other, why in catch_matches(lib, comps, rel):
+        local = " (defined in that file, not exported)" if other.export == "local" else ""
+        notes.append(f"You just created ◆{c.name}; ◆{other.name} ({other.path}){local} looks like the same "
+                     f"thing ({'; '.join(why) or 'similar'}). Reuse it unless there's a reason, and say the "
+                     f"reason. To reuse it: {other.usage_note()}.")
     return "\n".join(notes)
 
 

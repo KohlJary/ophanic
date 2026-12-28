@@ -23,7 +23,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-REQUIRED = (1, 2, 0)
+REQUIRED = (1, 3, 0)
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 LIB = PLUGIN_ROOT / "lib"
 NEED_PYTHON = "Ophanic's tools need Python: `pipx install ophanic`."

@@ -81,6 +81,66 @@ def pair_score(m: Matcher, a: Component, b: Component) -> tuple[float, list[str]
     return score, why
 
 
+def _overlap(a: set, b: set) -> float:
+    """Of the smaller set, the share in the other: a new component built thin
+    is contained in the established one, which has grown more props."""
+    return len(a & b) / min(len(a), len(b)) if a and b else 0.0
+
+
+# every controlled input and form takes these: sharing them says less
+INPUT_PROPS = {"value", "onChange", "disabled", "label", "placeholder", "onSubmit", "onCancel", "onConfirm", "onSave",
+               "name", "type"}
+CATCH_BAR = 0.35  # the post-write catch (see catch_score); set on fresh pairs, not on bet #316's dupes
+
+
+def catch_score(m: Matcher, new: Component, old: Component) -> tuple[float, list[str]]:
+    """How much a component just written looks like one the library has.
+
+    Not pair_score: that one is symmetric and tuned for a codebase's settled
+    pairs. Here one side was written a minute ago, usually thinner than the one
+    it copies, under another name. So props count by how many of the new one's
+    props the old one has (value/onChange-style input props at half), structure
+    by containment (the share of the smaller side found in the larger), each
+    scaled by how much is shared (one prop or a lone <button> is thin), and the
+    name counts for about a third. Shared plain elements count for half of
+    shared components."""
+    pa = new.prop_names - GENERIC_PROPS
+    pb = old.prop_names - GENERIC_PROPS
+    name, shared = m.name_score(new.name, old.name)
+    if new.name == old.name:
+        name = 1.0
+    common_props = pa & pb
+    # the share of the new one's props the old one has (not the other way: a
+    # one-prop old component is "contained" in anything that takes that prop)
+    def wt(ps):
+        return sum(0.5 if p in INPUT_PROPS else 1.0 for p in ps)
+    shared_w = wt(common_props)
+    props = (shared_w / wt(pa) if pa else 0.0) * min(1.0, shared_w / 2)
+    ca, cb = set(new.uses), set(old.uses)
+    plain = ("div", "span", "p")
+    ea = {e for e in new.elements if e not in plain}
+    eb = {e for e in old.elements if e not in plain}
+    struct_c = _overlap(ca, cb) * min(1.0, len(ca & cb) / 2)
+    struct_e = _overlap(ea, eb) * min(1.0, len(ea & eb) / 3)
+    struct = max(struct_c, 0.5 * struct_e)
+    score = 0.35 * name + 0.4 * props + 0.25 * struct
+    # name alone, or plain elements alone, isn't a copy: a copy shares an interface
+    if props < 0.3 and name < 0.6:
+        score *= 0.6
+    why = []
+    if new.name == old.name:
+        why.append("same name")
+    elif shared:
+        why.append("names share " + ", ".join(shared))
+    elif name >= 0.6:
+        why.append("similar names")
+    if props >= 0.3:
+        why.append(f"props overlap ({', '.join(sorted(common_props)[:5])})")
+    if struct >= 0.25:
+        why.append(f"render the same things ({', '.join(sorted((ca | ea) & (cb | eb))[:4])})")
+    return score, why
+
+
 def _family(members: list[Component], core: tuple[Component, Component]) -> str | None:
     """Why a group is a family (one per plugin, kind or route, built to one
     contract) rather than one thing built twice, or None."""

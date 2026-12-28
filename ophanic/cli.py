@@ -721,7 +721,9 @@ def _handle_library(args) -> int:
         names = ", ".join(str(Path(os.path.relpath(p, Path.cwd())))
                           for p in sorted(Path(out).glob("library*")))
         state = "updated" if changed else "unchanged"
-        print(f"Indexed {len(lib.components)} components from {len(lib.files)} files in {took:.2f}s "
+        n_local = len(lib.local)
+        local = f" (+{n_local} local, defined in a file without an export)" if n_local else ""
+        print(f"Indexed {len(lib.reusable)} components{local} from {len(lib.files)} files in {took:.2f}s "
               f"({state}): {names}")
         from .library.dupes import HEADS_UP_BAR
         strong = [g for g in lib.dupes if g["confidence"] >= HEADS_UP_BAR and g["kind"] == "duplicate"]

@@ -1,0 +1,782 @@
+{
+ "about": "Realistic prompts with no labels, for the plugin's prompt gate. code: it asks to build, add, change or fix something (the library goes in). ui: it touches the interface. draw: a new view/page/panel or a layout change (the draw-first nudge). split: dev was looked at while writing the gate; held was not. Written for plugin 1.6.0, not taken from any test run. fresh was written after the gate was frozen and scored once. final was written after the redesign was frozen and scored once, with no change after.",
+ "prompts": [
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "BAB-501 · Notifications: mute a channel\n\nPeople want to mute noisy channels without leaving them.\n\n- Right-click a channel in the sidebar → Mute for 1 hour / 8 hours / until I turn it back on.\n- Muted channels show dimmed with a little bell-slash.\n- Muted channels don't bump the unread badge.\n\nDone when: works from the sidebar, typecheck passes."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "We need a billing page under account settings. Plan name, renewal date, card on file (last 4), invoices table with download links. Fake data is fine for now."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "the emoji picker closes when you scroll inside it on safari. fix pls"
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Add a 'copy link' item to the message context menu."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Rework the settings screen so the categories are a left rail on desktop and a stacked list on mobile, instead of the tabs across the top."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "PROJ-88: Search results\nThe search results list should highlight the matched words and show which channel each hit came from. Clicking a result jumps to the message."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Can you make the avatar in the member list open the profile card on click instead of on hover?"
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Ticket: Onboarding wizard\n\nNew users land in an empty app and bounce. Build a 3-step welcome flow: pick a display name and avatar, join a suggested server, turn on notifications. Skippable at every step."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Pinned messages: the tab label should show the count, and an empty pin list should say 'Nothing pinned yet' instead of being blank."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "When a file upload fails, there's no way to retry. Show an error on the attachment chip with a retry button."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "The websocket reconnect loop hammers the server after a deploy. Add exponential backoff with jitter, capped at 30s."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "refactor useMessages so the pagination logic lives in its own hook, no behavior change"
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Write tests for the invite token parser, including the expired and malformed cases."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Rename `actorId` to `userId` across the client API layer and its callers."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Bug: dates in exported CSVs are in UTC but labeled local. Should be ISO 8601 with the offset."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Migrate the settings store from localStorage to IndexedDB, keeping a one-time import of the old keys."
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "what's the difference between git rebase and git merge here, which should I use for this branch?"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "commit this and push"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": true,
+   "draw": false,
+   "prompt": "Explain how the ChatView decides which panel to show on the right."
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Why does the typecheck take so long in this repo?"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Summarize what changed in the last five commits."
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "who wrote the voice module and when was it last touched?"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": true,
+   "draw": false,
+   "prompt": "Walk me through how a message gets from the composer to the server. Don't change anything."
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "what's running now?"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "is there a reason we pin react to 18.2?"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "show me the diff for the last commit"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "thanks, that looks good"
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Open a PR for this branch against main with a short description."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Admins want a reports dashboard: a new page with open reports by reason, time-to-resolve, and the busiest mods this month."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Users can't tell which server they're in on mobile. Put the server name in the top bar."
+  },
+  {
+   "split": "dev",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "BAB-530 · Profile: pronouns field\n\n- Optional pronouns on the profile (free text, 40 chars).\n- Shown next to the display name in the profile card and member list.\n\nDone when: saves and shows, typecheck passes."
+  },
+  {
+   "split": "dev",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "How many components does this project have, roughly?"
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "BAB-544 · Threads: reply count\n\nUnder a message with replies, show '3 replies · last reply 2h ago'. Clicking it opens the thread."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Build a server discovery page: a grid of public servers with name, icon, member count and a join button, plus a search box and category chips."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "the unread badge on the dock icon never clears after reading on another device"
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Add keyboard shortcuts: Alt+Up/Down to move between channels, Ctrl+K to open the quick switcher."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Move the member list into a collapsible right sidebar and give the message list the full width when it's closed."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Role colors: a member's name in chat should take the color of their highest role."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Ticket BAB-560\nReactions: hovering a reaction should list who reacted (up to 10 names, then 'and N others')."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "New panel for scheduled messages: list what's queued per channel, edit the time, cancel one. Opens from the composer's clock button."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Dark mode: the code blocks are unreadable, the background stays white. Can you sort it out?"
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Members tab in server settings: let owners bulk-select members and assign a role to all of them."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Message edits: show '(edited)' after the timestamp, and a tooltip with the edit time."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "On the invite dialog, add an expiry picker (30 min, 1 day, 7 days, never) and a max-uses field."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "The image proxy returns 500 on SVGs. It should reject them with a 415 instead."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Split api.ts into one module per resource; it's 2,000 lines."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Debounce the typing events so we send at most one every 3 seconds."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "We need rate limiting on the login endpoint, 5 tries per minute per IP."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Upgrade vite to 6 and fix whatever breaks."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Remove the old feature flag `newComposer` and the dead code behind it."
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "which branch is the voice work on?"
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "git stash, pull, then pop it again"
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": true,
+   "draw": false,
+   "prompt": "What does the TabbedView component do and where is it used?"
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Describe the auth flow end to end, I'm writing docs."
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "can you check whether the tests pass on main?"
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Explain this error: TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'."
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Rebase this branch onto main and resolve nothing yet, just tell me what conflicts."
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "ok cool. what's next?"
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "How does the server know a message was edited?"
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "list the files that import useVoice"
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Customers keep asking for a status page. Add a public /status route showing each service (API, voice, media) as up/degraded/down, with the last 90 days as little bars."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Make the channel topic editable inline from the header for anyone with manage-channel permission."
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Tag v2.3.0 and push the tag."
+  },
+  {
+   "split": "held",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "BAB-571 · Events: RSVP\n\nEvents need RSVPs: going / maybe / can't. Show counts on the event card, and the list of who's going in the event detail."
+  },
+  {
+   "split": "held",
+   "code": false,
+   "ui": true,
+   "draw": false,
+   "prompt": "Where's the CSS for the sidebar width defined?"
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Channel list: drag to reorder channels within a category, owners and admins only. Persist the order."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Spec for the new Moderation Center: one page with three columns (reports, recent bans, mod notes), filters across the top."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "There's no loading state on the members tab, it just sits blank for two seconds."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Clicking a mention should open that person's profile card next to the name."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Server icon upload: crop to a circle before saving, max 2 MB, show a preview."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "BAB-602 · Audit: export button\nOwners get an Export CSV button above the audit list."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "We're adding a Library area for shared files: grid and list views, sort by name/date/size, a details pane on the right when one is selected."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Long usernames overflow the member row on narrow screens. Truncate with an ellipsis and show the full name on hover."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Notification settings per server: all messages / mentions only / nothing. Lives in the server's dropdown."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "I'd like the composer to remember drafts per channel."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Cache the server list response for 60 seconds on the client."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Typing indicator events leak after leaving a channel; unsubscribe on unmount."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Port the date helpers from moment to date-fns."
+  },
+  {
+   "split": "fresh",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "The CI job for e2e times out. Bump the timeout and shard the suite into 3."
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "What would it take to support threads in the mobile app? Just a rough estimate, no code."
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Did the deploy go out?"
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": true,
+   "draw": false,
+   "prompt": "How is the right-hand panel chosen in ChatView?"
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "squash the last three commits into one"
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Read through the voice module and tell me what you think of it."
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "lol yes"
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Which of these two approaches do you prefer, a context or a store?"
+  },
+  {
+   "split": "fresh",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Review the diff on this branch for bugs."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Polls: when a poll closes, replace the vote buttons with the results as horizontal bars."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Kanban view for the server's plans: columns by status, cards draggable between them."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Hitting Enter in the channel rename field reloads the page."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Voice: show who's speaking with a green ring on their tile."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "bans list needs pagination, it loads all 4k at once"
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "BAB-640 · Invites: revoke\nEach invite in the list gets a Revoke action with a confirm."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": true,
+   "prompt": "Design and build an admin home page that pulls together server health, pending reports and recent joins."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Wire the unread count into the browser tab title, like (3) Babelr."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Image previews should open in a lightbox with left/right to flip through the channel's images."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "Translate the empty states into Spanish too, we already have the i18n keys."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": true,
+   "draw": false,
+   "prompt": "The 'Leave server' confirm should name the server."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Memory leak in the presence store, it grows forever on long sessions."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Add retries to the uploads client: 3 attempts, only on network errors."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Strip EXIF data from uploaded photos before they're stored."
+  },
+  {
+   "split": "final",
+   "code": true,
+   "ui": false,
+   "draw": false,
+   "prompt": "Convert the remaining class components to hooks."
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "How do the role permissions get computed on the client?"
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "what node version does this need"
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "amend the last commit message to mention the ticket"
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Give me a rundown of the open TODOs in the codebase, don't fix them."
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "nice, ship it"
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Is ListDetailView used anywhere yet?"
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Compare our MemberList with the one in the admin panel and tell me which is better."
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "Push to origin."
+  },
+  {
+   "split": "final",
+   "code": false,
+   "ui": false,
+   "draw": false,
+   "prompt": "brb"
+  }
+ ]
+}

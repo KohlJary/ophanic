@@ -64,9 +64,9 @@ def test_skills_run_tools_through_the_resolver():
 
 def test_versions():
     import re
-    assert json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["version"] == "1.5.0"
+    assert json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())["version"] == "1.6.0"
     version = re.search(r'^version = "([^"]+)"', (REPO / "pyproject.toml").read_text(), re.M).group(1)
-    assert version == "1.2.0"
+    assert version == "1.3.0"
     import ophanic
     assert ophanic.__version__ == version
 
@@ -112,7 +112,7 @@ def test_resolver_order(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
     res = load_resolve(PLUGIN)
     bin_new = tmp_path / "new"
-    fake_exe(bin_new, "ophanic", "ophanic 1.2.0")
+    fake_exe(bin_new, "ophanic", "ophanic 1.3.0")
     monkeypatch.setenv("PATH", str(bin_new))
     assert res.resolve(fast=True).kind == "path"             # 1. PATH, new enough
     bin_old = tmp_path / "old"
@@ -121,8 +121,8 @@ def test_resolver_order(tmp_path, monkeypatch):
     assert res.resolve(fast=True).kind == "vendored"         # 2. the plugin's own copy
     monkeypatch.setattr(res, "LIB", tmp_path / "no-lib")
     tools = tmp_path / "tools"
-    fake_exe(tools, "uvx", "ophanic 1.2.0")
-    fake_exe(tools, "pipx", "ophanic 1.2.0")
+    fake_exe(tools, "uvx", "ophanic 1.3.0")
+    fake_exe(tools, "pipx", "ophanic 1.3.0")
     monkeypatch.setenv("PATH", str(tools))
     assert res.resolve(fast=True) is None                    # hooks never wait on uvx/pipx
     assert res.resolve().kind == "uvx"                       # 3. uvx
@@ -164,7 +164,7 @@ def test_plugin_alone_with_no_ophanic_stays_silent(app, tmp_path):
     r = run_hook(plugin, "prompt", {"prompt": "fix the sidebar layout", "cwd": str(app), "session_id": "s"}, env, app)
     assert r.returncode == 0 and r.stderr == ""
     ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
-    assert ctx.startswith("This touches a UI") and "◆" not in ctx and "Python" not in ctx
+    assert ctx.startswith("This is a new view or a layout change") and "◆" not in ctx and "Python" not in ctx
     r = run_hook(plugin, "post", {"tool_input": {"file_path": str(app / "src" / "components" / "X.tsx")}}, env, app)
     assert r.returncode == 0 and r.stdout == "" and r.stderr == ""
     r = subprocess.run([sys.executable, "-I", str(plugin / "bin" / "ophanic"), "library"],
@@ -176,7 +176,8 @@ def test_plugin_alone_with_no_ophanic_stays_silent(app, tmp_path):
 def test_plugin_alone_with_vendored_copy_works(app, tmp_path):
     plugin = isolated_plugin(tmp_path, vendored=True)
     env = clean_env(tmp_path)
-    r = run_hook(plugin, "prompt", {"prompt": "fix the sidebar layout", "cwd": str(app), "session_id": "s"}, env, app)
+    r = run_hook(plugin, "prompt", {"prompt": "fix the chat message bubble layout", "cwd": str(app),
+                                    "session_id": "s"}, env, app)
     ctx = json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"]
     assert "Heads up" in ctx and "\n◆Button props: " in ctx
     assert not (app / "layouts").exists()

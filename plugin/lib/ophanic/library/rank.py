@@ -145,6 +145,25 @@ class Ranker:
         return out
 
 
+def related(components: list[Component], prompt: str) -> dict[int, float]:
+    """The components a prompt is about: id -> score, for those whose name
+    carries a word of the prompt's prose that isn't a layout word (Member in
+    MemberList for "the members tab"; not View for "a detail view"), or that
+    the prompt names outright. The heads-up speaks only about these."""
+    if not prompt.strip():
+        return {}
+    prose_words = {w for w, ww in prompt_words(prompt).items() if ww >= 1.0}
+    prose = re.sub(r"[^a-z0-9]", "", _FENCE.sub(" ", prompt).lower())
+    ranker = Ranker(components)
+    scores = ranker.scores(prompt)
+    out: dict[int, float] = {}
+    for i, c in enumerate(components):
+        name = ranker.fields[i][0]
+        if (name & prose_words) - GENERIC_WORDS or (len(c.name) > 3 and c.name.lower() in prose):
+            out[id(c)] = scores[i]
+    return out
+
+
 def rank(components: list[Component], prompt: str = "") -> list[tuple[Component, float, bool]]:
     """(component, score, building block) best first: score, then import count, then name."""
     scores = Ranker(components).scores(prompt) if prompt.strip() else [0.0] * len(components)

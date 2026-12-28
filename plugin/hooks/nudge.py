@@ -1,34 +1,35 @@
 """Ophanic nudges: skills only help if the model reaches for them.
 
 session: one standing line at startup, so the skills are in mind before the first ask.
-prompt:  a targeted line only when the prompt smells like a layout or a structure problem.
-         On a UI prompt in a project with UI code, also the component library: built or
+prompt:  on any prompt that asks to build, add, change or fix something (gate.py), in a
+         project with UI code: the component library, ranked by the prompt, built or
          refreshed on the spot when it's missing or stale (into a cache, not the repo), led
-         by a heads-up about components that look built more than once.
+         by a heads-up about duplicates related to the prompt. The draw-first line only for a
+         new view, page or panel, or a layout change; the lay-it-out line on structure problems.
 post:    after a Write/Edit of a .tsx/.jsx file, if it defines a new component that looks
          like one the codebase already has, say so while it's still cheap to reuse.
 Silent otherwise. Never blocks; any error prints nothing.
 """
 import json
-import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "bin"))
+sys.path.insert(0, str(HERE))
+import gate  # noqa: E402
 
 SESSION = ("Ophanic is the default way to think about structure here, not an occasional tool. "
-           "The rule: any time you have to keep track of how things relate hierarchically or spatially, "
-           "that's Ophanic. So whenever a task involves a UI, or more than a few related things (plans, a system's parts, a "
-           "codebase, a triage, people and how they relate, a schedule), draw it as an Ophanic box layout "
-           "first, check it parses, show it, and work from the drawing (skills draw-first and lay-it-out). "
-           "A flat list or a prose description of structure is the exception and needs a reason.")
-
-UI = re.compile(r"\b(layout|ui|ux|interface|screen|panel|sidebar|navbar|modal|component|frontend|front-end|"
-                r"css|tailwind|responsive|mobile|mockup|mock-up|wireframe|dashboard|redesign)s?\b", re.I)
-STRUCT = re.compile(r"\b(organi[sz]e|organi[sz]ation|sort|triage|clean ?up|orphan|map|roadmap|backlog|"
-                    r"epics?|plans|architecture|structure|overview|inventory|how .{0,30} fit|"
-                    r"big list|categor(y|ies)|group(ing)?)\b", re.I)
+           "The rule: any time you have to keep track of how things relate hierarchically or spatially "
+           "(plans, a system's parts, a codebase, a triage, people and how they relate, a schedule), lay it out "
+           "as an Ophanic box drawing and work from it (skill lay-it-out); a flat list or a prose description "
+           "of structure is the exception and needs a reason. For UI: before a new view, page or panel, or a "
+           "layout change, draw it first (skill draw-first). Adding to or fixing an existing view doesn't need "
+           "a drawing; reuse the components the codebase already has.")
+DRAW = ("This is a new view or a layout change: draw it as an Ophanic layout first and agree on the drawing "
+        "(skill draw-first; check layouts/ for an existing drawing).")
+LAY_OUT = ("This is a structure problem: lay it out as an Ophanic box drawing before sorting "
+           "or summarizing it, and read the shape back (skill lay-it-out).")
 COMPONENT_FILE = (".tsx", ".jsx")
 
 
@@ -74,15 +75,14 @@ def main():
         return
     prompt = data.get("prompt", "")
     hints = []
-    if UI.search(prompt):
-        hints.append("This touches a UI: draw it as an Ophanic layout first and agree on the drawing "
-                     "(skill draw-first; check layouts/ for an existing drawing).")
-        lib = ophanic_hook("prompt", data, timeout=6)
+    if gate.draws(prompt):
+        hints.append(DRAW)
+    if gate.wants_code(prompt):
+        lib = ophanic_hook("prompt", data, timeout=6)  # '' in a project with no UI code
         if lib:
             hints.append(lib)
-    if STRUCT.search(prompt):
-        hints.append("This is a structure problem: lay it out as an Ophanic box drawing before sorting "
-                     "or summarizing it, and read the shape back (skill lay-it-out).")
+    if gate.structure(prompt):
+        hints.append(LAY_OUT)
     if hints:
         emit("UserPromptSubmit", "\n".join(hints))
 

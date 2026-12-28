@@ -85,9 +85,19 @@ class Library:
     dupes: list[dict] | None = None
     location: Path | None = None                       # the library.json it came from
 
+    @property
+    def reusable(self) -> list[Component]:
+        """The components another file can import (not the local ones)."""
+        return [c for c in self.components if c.export != "local"]
+
+    @property
+    def local(self) -> list[Component]:
+        return [c for c in self.components if c.export == "local"]
+
     def by_name(self) -> dict[str, list[Component]]:
+        """Importable components by name (check, generate and drawings use these)."""
         out: dict[str, list[Component]] = {}
-        for c in self.components:
+        for c in self.reusable:
             out.setdefault(c.name, []).append(c)
         return out
 
@@ -112,14 +122,19 @@ class Library:
 
     def markdown(self) -> str:
         srcs = " ".join(self.sources) or "."
+        reusable = self.reusable
         lines = [
             "# Component library",
             "",
-            f"{len(self.components)} components in this codebase (`ophanic library {srcs}`). "
+            f"{len(reusable)} components in this codebase (`ophanic library {srcs}`). "
             "Reuse them by name (◆Name) and import from the path; build a new one only when none fits.",
             "",
         ]
-        lines += [c.index_line() for c in self.components]
+        lines += [c.index_line() for c in reusable]
+        if len(reusable) != len(self.components):
+            n = len(self.components) - len(reusable)
+            lines += ["", f"({n} more are defined inside a file without an export, marked local in "
+                          f"library.json: the new-component check and `ophanic dupes` compare against them.)"]
         return "\n".join(lines) + "\n"
 
 
@@ -266,7 +281,7 @@ def write_library(lib: Library, out_dir: Path, drawings: bool = False, dupes_md:
     changed = []
     if drawings:
         from .draws import drawing_for
-        for c in lib.components:
+        for c in lib.reusable:
             c.drawing = drawing_for(c)
     data = lib.to_dict()
     data["root"] = Path(os.path.relpath(lib.root, out_dir.resolve())).as_posix()
@@ -470,7 +485,7 @@ def check_doc(doc, lib: Library) -> CheckResult:
     names = doc_component_names(doc)
     declared_here = {c.name for c in doc.components}
     have = lib.by_name()
-    matcher = Matcher(lib.components)
+    matcher = Matcher(lib.reusable)
     reused, declared, missing = [], [], []
     for n in names:
         if n in have:

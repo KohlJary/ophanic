@@ -1,4 +1,5 @@
-"""Find the exported React components in a .tsx/.jsx/.js file.
+"""Find the React components in a .tsx/.jsx/.js file: the exported ones, and the
+ones defined in it without an export (export "local").
 
 For each one: its name, default or named export, props (from the props
 type when it can be found, in the file, through a relative import, or by a
@@ -872,7 +873,10 @@ def scan_file(project: Project, path: Path, rel: str, text: str | None = None) -
     file_comment: str | None = None
     file_comment_read = False
     comps: list[Component] = []
-    for fn in [f for f in list(decls.values()) + anon if f.exported]:
+    # exported components, and the ones defined in the file without an export
+    # (a Stat helper inside a page): marked local, they can't be imported as they
+    # stand, but a new component that copies one is still a copy
+    for fn in [f for f in list(decls.values()) + anon if f.exported or is_component_name(f.name)]:
         public = fn.export_name or fn.name
         if not is_component_name(public):
             continue
@@ -938,7 +942,7 @@ def scan_file(project: Project, path: Path, rel: str, text: str | None = None) -
             purpose = derive_purpose(public, uses, elements, props)
             source = "derived"
         comp = Component(
-            name=public, path=rel, export=fn.exported or "named", props=props, props_type=props_type,
+            name=public, path=rel, export=fn.exported or "local", props=props, props_type=props_type,
             extends=reader.extends, purpose=purpose, purpose_source=source, uses=uses, elements=elements,
             kind=target.kind if fn.kind == "alias" else fn.kind, line=src.text.count("\n", 0, fn.start) + 1,
         )

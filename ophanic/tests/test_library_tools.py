@@ -26,9 +26,10 @@ def index(app, capsys, *extra):
 
 def test_library_writes_json_and_md(app, capsys):
     out = index(app, capsys)
-    assert "Indexed 11 components from 10 files" in out
+    assert "Indexed 11 components (+1 local, defined in a file without an export) from 10 files" in out
     data = json.loads((app / "layouts" / "library.json").read_text())
-    assert data["count"] == 11 and data["root"] == ".."
+    assert data["count"] == 12 and data["root"] == ".."
+    assert next(c for c in data["components"] if c["name"] == "Helper")["export"] == "local"
     button = next(c for c in data["components"] if c["name"] == "Button")
     assert button["path"] == "src/components/Button.tsx" and button["export"] == "named"
     assert {"name": "variant", "optional": True, "type": "'primary' | 'ghost'"} in button["props"]

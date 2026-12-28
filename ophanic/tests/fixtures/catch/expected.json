@@ -1,0 +1,25 @@
+{
+ "about": "Fresh pairs for the new-component catch, written for plugin 1.6.0 against Babelr's client (babelr-library.json, a slim snapshot of its index). pos/X.tsx copies an existing component under another name; the value is the one it copies (name@file). neg/ files are new components in the same neighborhood that copy nothing. None of these come from bet #316's runs.",
+ "pos": {
+  "TeamRoster.tsx": "MemberList@MemberList.tsx",
+  "UserPopover.tsx": "ProfileCard@ProfileCard.tsx",
+  "CallParticipant.tsx": "VoiceTile@VoiceTile.tsx",
+  "RoleManager.tsx": "RolesPanel@RolesPanel.tsx",
+  "TabSwitcher.tsx": "TabbedView@TabbedView.tsx",
+  "Drawer.tsx": "SidePanel@SidePanel.tsx",
+  "ChannelTopBar.tsx": "ChannelHeader@ChannelHeader.tsx",
+  "ReactionPicker.tsx": "EmojiPicker@EmojiPicker.tsx",
+  "InviteQrCode.tsx": "InviteQR@InviteQR.tsx",
+  "WhoIsTyping.tsx": "TypingIndicator@TypingIndicator.tsx",
+  "PinsList.tsx": "PinnedPanel@PinnedPanel.tsx",
+  "SearchableList.tsx": "ScrollListView@ScrollListView.tsx",
+  "ProfileSummary.tsx": "AvatarDisplay@*",
+  "SetupSteps.tsx": "Command@ConnectTab.tsx",
+  "SlowDownNotice.tsx": "RateLimitBanner@RateLimitBanner.tsx",
+  "PasswordInput.tsx": "NewPasswordField@NewPasswordField.tsx"
+ },
+ "neg": ["MemberCountBadge.tsx", "ChannelActivityChart.tsx", "VoiceQualitySettings.tsx", "ProfileStatsRow.tsx",
+         "TabCountLabel.tsx", "InviteExpiryPicker.tsx", "EventTypeFilter.tsx", "ServerHealthCard.tsx",
+         "SidebarSectionHeader.tsx", "ExportProgress.tsx", "TrendCell.tsx", "RoleColorSwatch.tsx",
+         "ActivityFeed.tsx", "EmptyState.tsx", "KickConfirmDialog.tsx", "SearchHighlight.tsx"]
+}

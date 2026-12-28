@@ -49,7 +49,7 @@ def test_mask_regex_and_url_in_string():
 
 def test_finds_every_export_form():
     lib = lib_of()
-    by = {c.name: c for c in lib.components}
+    by = {c.name: c for c in lib.reusable}
     assert set(by) == {"Avatar", "Button", "Card", "ChatBubble", "Legacy", "MessageItem", "Page",
                        "Panel", "SettingsPanel", "TextInput", "Other"}
     assert by["Button"].kind == "function" and by["Button"].export == "named"
@@ -62,9 +62,12 @@ def test_finds_every_export_form():
 
 
 def test_skips_non_components_and_private_ones():
-    names = {c.name for c in lib_of().components}
+    lib = lib_of()
+    names = {c.name for c in lib.components}
     assert "usePanel" not in names and "LIMIT" not in names
-    assert "Helper" not in names                   # not exported
+    helper = next(c for c in lib.components if c.name == "Helper")   # not exported: indexed, marked local
+    assert helper.export == "local" and "Helper" not in lib.by_name()
+    assert {c.name for c in lib.local} == {"Helper"}
 
 
 def test_ignores_vendor_build_tests_and_stories():
