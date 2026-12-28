@@ -15,6 +15,12 @@ what, what's big and what's a footnote, and a model reads that straight off the 
 instead of rebuilding it from sentences. (The theory, and how much of it is tested: `doc/`
 in the Ophanic repository, `ophanic-implications.md` first.)
 
+
+**Don't count characters.** Write the structure as an indented outline and run
+`ophanic draw` on it (stdin or a file): indentation is containment, `row` puts children side
+by side, a number is a share of width, `| text` is a line inside a box. You get exact boxes
+that already parse. Edit the outline, not the boxes.
+
 ## When
 
 - You're juggling more than about seven related things and the relationships matter.

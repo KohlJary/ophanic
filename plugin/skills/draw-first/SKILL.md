@@ -28,6 +28,30 @@ agree on it with the user, build from it, and keep it.
 6. **Keep it true.** When the built UI differs from the drawing (it will), update the drawing
    in the same commit. A stale drawing is worse than none.
 
+## Don't hand-draw the boxes: `ophanic draw`
+
+Counting characters to keep walls aligned is the expensive part, and models are bad at it.
+Write the tree instead and let the tool draw it, exact, already parse-checked:
+
+```
+# ChatView
+@desktop 90
+ChatView row
+  Servers 1
+  MessageList 4 | newest at the bottom
+  RightBar 1
+@narrow 40
+ChatView
+  MessageList
+  Composer
+```
+
+`ophanic draw outline.txt -o layouts/chat.oph` (or pipe it on stdin). Indentation is
+containment (two spaces), `row` puts children side by side, a number is a share of the row's
+width, `| text` is a line inside the box, `@name 90` is a breakpoint and its width in
+characters, a Capitalized name becomes `◆Name`. Edit the outline and re-draw; don't patch the
+boxes. Hand-draw only when you need a shape the outline can't say.
+
 ## Syntax
 
 ```
@@ -59,6 +83,7 @@ agree on it with the user, build from it, and keep it.
 
 ## The CLI
 
+- `ophanic draw [outline]`: an indented outline in, exact boxes out, already parse-checked.
 - `ophanic parse <file.oph> [--pretty]`: the drawing as JSON (the check in step 3).
 - `ophanic generate <file.oph>`: a React skeleton from a drawing. A starting point, not the
   final code.
