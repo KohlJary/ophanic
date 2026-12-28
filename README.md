@@ -241,12 +241,13 @@ border-radius: 8px
 
 ## Claude Code Plugin
 
-Slash commands: `/ophanic:library`, `/ophanic:dupes`, `/ophanic:check`, `/ophanic:draw`,
-`/ophanic:zoom`, `/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`, `/ophanic:figma` and `/ophanic:diagram`
-(reverse). The hooks do the library work on their own: on a UI prompt they build or refresh the index
-(into `~/.cache/ophanic/`, or `layouts/` if the project keeps it there) and hand the model the list,
-led by any components that look built twice; after the model writes a `.tsx`/`.jsx` file, they check
-it against what exists.
+Slash commands: `/ophanic:library`, `/ophanic:dupes`, `/ophanic:check`, `/ophanic:draw`, `/ophanic:see`,
+`/ophanic:zoom`, `/ophanic:atlas`, `/ophanic:query`, `/ophanic:generate`, `/ophanic:keep-in-repo`, `/ophanic:tokens`,
+`/ophanic:figma` and `/ophanic:diagram` (reverse). The hooks do the library work on their own: on any prompt that
+asks to build, add, change or fix something, they build or refresh the index (into `~/.cache/ophanic/`,
+or `layouts/` if the project keeps it there) and hand the model the components ranked by the prompt,
+led by any related ones that look built twice; after the model writes a `.tsx`/`.jsx` file, they check
+every component in it, exported or local, against what exists. Plugin 1.6.0 (ophanic 1.3.0).
 
 The `/diagram` command generates layout diagrams from your codebase.
 

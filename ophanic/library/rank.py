@@ -39,7 +39,9 @@ must you your we our they their there here what which who how also just only lik
 have had was were been being them it's don't per via etc props prop file files component components tsx ts js
 jsx import export default const let return function type interface string number boolean void null undefined
 true false react div span classname
-""".split())
+call calls ticket repo typecheck npm run developer implement finish question questions reasonable work
+works done pass passes test tests fake data end
+""".split())  # the last two lines: dev talk in every prompt ("make reasonable calls", "Done when: tests pass")
 NAME_W, PURPOSE_W, PROPS_W = 3.0, 1.0, 0.5
 NAMED_BONUS = 12.0
 FULL_TOP = 10  # this many prompt-related components get the long line, besides the building blocks
@@ -145,21 +147,29 @@ class Ranker:
         return out
 
 
+RELATED_TOP = 20  # and among the prompt's best-ranked components
+
+
 def related(components: list[Component], prompt: str) -> dict[int, float]:
-    """The components a prompt is about: id -> score, for those whose name
-    carries a word of the prompt's prose that isn't a layout word (Member in
-    MemberList for "the members tab"; not View for "a detail view"), or that
-    the prompt names outright. The heads-up speaks only about these."""
+    """The components a prompt is about: id -> score, for those whose name's
+    leading word (its subject) is in the prompt's prose and isn't a layout word
+    (Member in MemberList for "the members tab"; not Week in EventsWeekView for
+    "joins this week", not View for "a detail view"), or that
+    the prompt names outright, and that rank in the prompt's top RELATED_TOP.
+    The heads-up speaks only about these."""
     if not prompt.strip():
         return {}
     prose_words = {w for w, ww in prompt_words(prompt).items() if ww >= 1.0}
     prose = re.sub(r"[^a-z0-9]", "", _FENCE.sub(" ", prompt).lower())
     ranker = Ranker(components)
     scores = ranker.scores(prompt)
+    top = {i for i in sorted(range(len(components)), key=lambda i: -scores[i])[:RELATED_TOP] if scores[i] > 0}
     out: dict[int, float] = {}
     for i, c in enumerate(components):
-        name = ranker.fields[i][0]
-        if (name & prose_words) - GENERIC_WORDS or (len(c.name) > 3 and c.name.lower() in prose):
+        ws = _name_words(c)
+        head = _stem(ws[0]) if ws else ""  # the subject: Events in EventsWeekView, not Week
+        if i in top and ((head in prose_words and head not in GENERIC_WORDS)
+                         or (len(c.name) > 3 and c.name.lower() in prose)):
             out[id(c)] = scores[i]
     return out
 
