@@ -102,6 +102,21 @@ Boxes were ahead on money by the second change. They lost points in two places. 
 
 **What we learned:** if you already know what you want, say it all at once. Boxes are for when you don't, and need something to point at. The run also showed `edit` refusing 27 commands, mostly for saying "Cards row" when the box was called Cards. It takes that now.
 
+### Three senses in one room
+
+We built pretend rooms and gave Haiku 5.5 what three sensors saw, as three grids of numbers: how far, how warm, how bright. It had to find the people, the animals and the hot things, with coat racks and cardboard cutouts in the way.
+
+| What did the looking | Score | Cost per room |
+|---|---|---|
+| Haiku, three grids | 87.8 | $0.0103 |
+| Haiku, grids plus close-ups where code pointed | 88.0 | $0.0218 |
+| Haiku, a plain list of what code found | 85.5 | $0.0029 |
+| About forty lines of rules, no model | **89.2** | **free** |
+
+We'd bet the grids would beat the list by 8 points, and they beat it by 2.3. Then Kohl asked, "Wait shouldn't the code be eliminating LLM calls?"
+
+**What we learned:** try it with no model first. We built those rooms and wrote the rules, so the rules had it easy, and nothing in the rooms was small enough to need a close-up. A fair test needs mess, and details you can only see by leaning in.
+
 ### Our first plugin made things worse
 
 The first version of the reuse hooks was supposed to cut duplicate components. Over ten tickets it left *more* of them than no plugin at all (3.5 against 2.8 per run) and cost 38% more. It only woke up when a ticket used a UI word, and none of the ten real tickets did. When it was over its size limit, it dropped the very components the ticket needed.
@@ -122,6 +137,7 @@ The first version of the reuse hooks was supposed to cut duplicate components. O
 - Whether a person who can see the boxes gets to "yeah, that" sooner, especially when they start out with no idea what they want.
 - The table map's 37% saving, on new tickets, with the bet written first.
 - Memory from real conversations, where nobody announces that anything changed.
+- **A model built for this.** Everything here was read by models raised on sentences. To them a grid is one very long line, and "the cell above" is a hundred characters back. A reader that knows up, down, left and right could stack exact layers in one place (heat, depth, "is this a door") and write its answer back into the same grid, where a person can read it too. On ARC's grid puzzles, [models given two real directions do much better](https://arxiv.org/abs/2410.06405). We're training toy ones now. The second question is Kohl's: one model for every kind of drawing, or a crew of small specialists with something handing out the work?
 - Any of this with a person in the loop. The drawing's best job is letting two people point at the same box, and we have no number for that.
 
 The raw runs, with every prompt and output, are in our own receipts folder, which isn't public yet. Most of these are a few layouts, two or three runs each, mostly on one small model family. They're good enough to change our minds. They aren't good enough to change yours without a rerun, so [tell us](https://github.com/KohlJary/ophanic/issues) when yours comes out different.
