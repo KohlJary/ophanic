@@ -235,6 +235,14 @@ def build_parser() -> argparse.ArgumentParser:
     edit_cmd.add_argument("commands", nargs="*", help="Commands, `;` between them (default: stdin, one per line)")
     edit_cmd.add_argument("-o", "--output", type=Path, help="Output .oph file (default: stdout)")
 
+    from .tell import __doc__ as tell_help
+    tell_cmd = subparsers.add_parser(
+        "tell",
+        help="Write a settled outline out as build instructions, for the model that builds the page",
+        description=tell_help, formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    tell_cmd.add_argument("file", nargs="?", type=Path, help="Outline file (default: stdin)")
+
     lib_cmd = subparsers.add_parser(
         "library",
         help="Index the UI components this codebase already has (layouts/library.json and .md)",
@@ -330,6 +338,15 @@ def main(args: list[str] | None = None) -> int:
         return _handle_draw(parsed)
     if parsed.command == "edit":
         return _handle_edit(parsed)
+    if parsed.command == "tell":
+        from .draw import DrawError
+        from .tell import tell
+        try:
+            print(tell(parsed.file.read_text() if parsed.file else sys.stdin.read()), end="")
+        except (DrawError, OSError) as e:
+            print(f"tell: {e}", file=sys.stderr)
+            return 1
+        return 0
     if parsed.command == "library":
         return _handle_library(parsed)
     if parsed.command == "dupes":

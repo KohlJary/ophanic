@@ -5,6 +5,10 @@
 - **`ophanic edit`.** Change an outline by saying what moves (`move People left of Inbox; size People 2`)
   and get the new drawing; `undo` takes it back. Boxes you didn't name keep their order and their place in the tree.
   `size` on a box stacked in an unnamed column widens that column.
+- **`ophanic tell`.** Turns a settled outline into written build instructions. Pages built from them followed
+  the layout 99.7% of the time against 92.7% from the drawing, for 20% less (Haiku 5.5, bet #342).
+- When a drawing runs out of room and wraps a row, the note now says a builder will copy the wrap.
+- `edit` takes "Cards row" for `Cards`.
 - **Tables.** The atlas reads tables, columns and foreign keys (Drizzle, and SQL in JS/TS strings) and
   joins them to the code on each table. `query impact TABLE` follows a delete through the cascades;
   `query relations` draws a table's neighbours and lists links nobody declared. On Babelr: 98 of 98

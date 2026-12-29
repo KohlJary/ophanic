@@ -276,7 +276,8 @@ def _wrap_row(node: Node, width: int) -> list[list[Node]]:
         lines[-1].append(c)
         used += extra
     WARNINGS.append(f"line {node.line}: {len(kids)} boxes didn't fit side by side in "
-                    f"{width} characters; wrapped onto {len(lines)} lines")
+                    f"{width} characters; wrapped onto {len(lines)} lines. A builder will copy the wrap: "
+                    f"widen the drawing, or build from `ophanic tell`")
     return lines
 
 

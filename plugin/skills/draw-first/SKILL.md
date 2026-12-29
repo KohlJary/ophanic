@@ -116,6 +116,8 @@ boxes. Hand-draw only when you need a shape the outline can't say.
 - `ophanic edit FILE.outline 'move ◆People left of ◆Inbox; size ◆People 2'`: when the user wants a
   drawing changed, send commands instead of writing the outline again, and don't build the page until
   they say yes. Also `add`, `remove`, `swap`, `rename`, `text`, `undo`; `ophanic edit --help` has them all.
+- `ophanic tell FILE.outline`: once the layout is settled, build from this instead of the drawing. It's
+  the same layout as written instructions, and it never wraps a row the way a narrow drawing can.
 - `ophanic draw [outline]`: an indented outline in, exact boxes out, already parse-checked.
   `Name >` collapses a box that has its own drawing; `--split DIR` writes those drawings too.
 - `ophanic zoom <file.oph> [Name] [--depth N]`: the overview (nested regions collapsed), or one

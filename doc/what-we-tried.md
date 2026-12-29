@@ -12,7 +12,9 @@ This is the whole list, misses included. We wrote each bet down before running i
 
 **It knows what's wired to what.** `ophanic atlas` maps a 441-file app in about five seconds with no model involved, and its table map matched all 98 foreign keys in the real database. Checking that map is how we found that deleting a file could delete its chat and leave the chat's message behind, pointing at nothing. On eight database tickets the model was already right 99.7% of the time without it. With it, the work cost 37% less. We hadn't bet on cost, so treat that as a lead until we do. We think there's more here. All our tests used an app the model could already search its way through, and the place a map should matter is a system too big or too old for that.
 
-**It changes a drawing by saying what moved.** `ophanic edit` takes `move People left of Inbox` and redraws. Going back and forth in boxes and then building once cost 44% less than building the page and changing it eight times. It wasn't any faster (more on that below).
+**It changes a drawing by saying what moved.** `ophanic edit` takes `move People left of Inbox` and redraws. Going back and forth in boxes and then building once cost **44% less** than building the page and changing it eight times. It was ahead by the second change, and you get a picture to argue over the whole way. The clock was a tie (more on that below).
+
+**You get the picture, the model gets the words.** `ophanic tell` turns the settled drawing into written instructions, with no model involved. We took twelve finished layouts and built each one twice from the drawing and twice from the instructions. The drawing's pages followed the layout 92.7% of the time and the instructions' pages 99.7%, for 20% less. Some of that gap was our own bug: on four of the twelve, the drawing ran out of room and wrapped a row of four, and the builder copied it. The words still won on the other eight.
 
 ## What died
 
@@ -86,7 +88,7 @@ We gave Haiku 5.5 platformer levels and asked it which coins you'd lose if a pla
 
 ### Settling it in boxes first is faster
 
-It's cheaper. It isn't faster. We gave Haiku 5.5 three screens and the same eight casual change requests ("no, put the reply box back under the messages"), four times each way.
+It's a lot cheaper: 44%. It isn't faster. We gave Haiku 5.5 three screens and the same eight casual change requests ("no, put the reply box back under the messages"), four times each way.
 
 | | Total time | Total cost | Layout score |
 |---|---|---|---|
@@ -96,7 +98,7 @@ It's cheaper. It isn't faster. We gave Haiku 5.5 three screens and the same eigh
 
 <sub>Three of our checks turned out to punish fair answers. Without them the scores are 93, 98 and 97.</sub>
 
-Boxes were ahead on money by the second change. They lost points in two places. Some requests were drawn wrong, like a banner above the top bar when we'd asked for under it. And some builds wrapped a row of four boxes into two rows. You'd catch the first kind by looking at the drawing, and nobody was looking.
+Boxes were ahead on money by the second change. They lost points in two places. Some requests were drawn wrong, like a banner above the top bar when we'd asked for under it. You'd catch those by looking at the drawing, and nobody was looking. And some builds wrapped a row of four boxes into two rows. We blamed the model for that one until we looked at our own drawing, which had run out of room and wrapped the row first. That's why there's an `ophanic tell` now.
 
 **What we learned:** if you already know what you want, say it all at once. Boxes are for when you don't, and need something to point at. The run also showed `edit` refusing 27 commands, mostly for saying "Cards row" when the box was called Cards. It takes that now.
 
