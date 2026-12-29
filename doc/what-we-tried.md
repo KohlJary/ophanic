@@ -123,6 +123,26 @@ The first version of the reuse hooks was supposed to cut duplicate components. O
 
 **What we learned:** real tickets don't say "component." We rebuilt the trigger and ranked the list by what the ticket is about, then ran ten new tickets. That's the "third fewer" above.
 
+## A reader built for this
+
+Everything else here was read by models raised on sentences. To them a grid is one very long line, and "the cell above" is a hundred characters back. So Kohl asked what happens if the model is built for it.
+
+We trained toy readers from scratch on messy rooms, nested pages and floor plans. Same size, same drawings, same training. The only difference was how each knew where a character was: its place in one long line, or its row and column.
+
+| | Share right |
+|---|---|
+| Guessing | 33 |
+| Reads it as a line | 72 |
+| Knows rows and columns | **95** |
+
+On drawings of a width neither had trained on, the line reader slipped to 69 and the other stayed at 94. That's two tries each, and both tries agreed. People who work on [ARC's grid puzzles](https://arxiv.org/abs/2410.06405) have found that two directions help there too.
+
+Then Kohl's other question: "would we want to train *all* our spatial arrangements into one fine tune, or like a bunch of atomic processors with an orchestrator?" One reader for all three kinds scored 95. Three specialists, each full size, scored 92. We gave them a week schedule, which none of them had seen. Starting from scratch got nowhere (50, a coin flip). Starting from the shared reader got 70, and starting from a specialist got 71, so we'd lost our bet that sharing wins there.
+
+The useful part was how to add it. Retraining the whole shared reader on schedules dropped its old skills from 95 to 77. Freezing it and training a small add-on, 6% of its size, learned the schedule just as well, and the old reader is still there underneath.
+
+**What we learned:** shared eyes, small add-ons. These are toys reading drawings our own code made, so it's a reason to try a bigger one, and nothing more yet. Nobody learned to spot a double-booking.
+
 ## How we got fooled
 
 **We kept testing where there was nothing to win.** Eight of the bets told us nothing because the model was already nearly perfect without help. If the baseline is 97, you can't measure an improvement. Now we check the baseline first.
@@ -137,7 +157,7 @@ The first version of the reuse hooks was supposed to cut duplicate components. O
 - Whether a person who can see the boxes gets to "yeah, that" sooner, especially when they start out with no idea what they want.
 - The table map's 37% saving, on new tickets, with the bet written first.
 - Memory from real conversations, where nobody announces that anything changed.
-- **A model built for this.** Everything here was read by models raised on sentences. To them a grid is one very long line, and "the cell above" is a hundred characters back. A reader that knows up, down, left and right could stack exact layers in one place (heat, depth, "is this a door") and write its answer back into the same grid, where a person can read it too. On ARC's grid puzzles, [models given two real directions do much better](https://arxiv.org/abs/2410.06405). We're training toy ones now. The second question is Kohl's: one model for every kind of drawing, or a crew of small specialists with something handing out the work?
+- The toy reader above on real drawings, or at any size that matters.
 - Any of this with a person in the loop. The drawing's best job is letting two people point at the same box, and we have no number for that.
 
 The raw runs, with every prompt and output, are in our own receipts folder, which isn't public yet. Most of these are a few layouts, two or three runs each, mostly on one small model family. They're good enough to change our minds. They aren't good enough to change yours without a rerun, so [tell us](https://github.com/KohlJary/ophanic/issues) when yours comes out different.
